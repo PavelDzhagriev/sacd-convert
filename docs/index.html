@@ -21,120 +21,200 @@
   <link rel="stylesheet" href="landing.css">
 </head>
 <body>
-  <header class="wrap site-header">
-    <a class="mark" href="#top">Кедр</a>
-    <nav>
-      <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
-    </nav>
+  <p class="topbar">Образ остаётся на компьютере. Телеметрии нет. <a href="#safe">Почему это безопасно</a></p>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="mark" href="#top">Кедр</a>
+      <nav aria-label="Разделы">
+        <a href="#start">Старт</a>
+        <a href="#perks">Возможности</a>
+        <a href="#safe">Безопасность</a>
+        <a href="#faq">Вопросы</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </nav>
+      <a class="btn primary nav-cta" href="#download">Скачать</a>
+    </div>
   </header>
 
   <main id="top">
     <section class="wrap hero">
-      <p class="badge">Бесплатно, MIT-лицензия</p>
-      <h1>Кедр — конвертер SACD ISO в FLAC</h1>
-      <p class="lead">Для macOS и Windows, есть командная строка. Теги альбома, исполнителя и дорожек переносятся в файлы сами.</p>
-      <div class="actions">
-        <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-macos.dmg">Скачать для macOS</a>
-        <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-windows.exe">Скачать для Windows</a>
+      <div class="hero-copy">
+        <p class="eyebrow">Конвертер Super Audio CD</p>
+        <h1>Кедр переводит<br><span class="hl">SACD ISO в FLAC</span></h1>
+        <p class="lead">Для macOS и Windows, есть командная строка. Теги альбома, исполнителя и дорожек переносятся в файлы сами.</p>
+        <div class="actions" id="download">
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-macos.dmg">Скачать для macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-windows.exe">Скачать для Windows</a>
+        </div>
+        <p class="aside">Не открывается на Mac? <a href="#faq">Как запустить</a></p>
+      </div>
+      <figure class="frame">
+        <!-- TODO: вставить реальный скриншот -->
+        <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>Кедр</span></div>
+        <img
+          src="https://source.unsplash.com/600x400/?audio,converter"
+          width="600"
+          height="400"
+          alt="Заглушка скриншота: окно Кедра с выбором SACD ISO"
+          onerror="this.onerror=null;this.src='window.png'">
+      </figure>
+    </section>
+
+    <section class="strip" aria-label="Форматы и системы">
+      <div class="wrap strip-row">
+        <p>На входе образ, на выходе музыка</p>
+        <ul>
+          <li>ISO</li>
+          <li>DSF</li>
+          <li>FLAC</li>
+          <li>MP3</li>
+          <li>macOS</li>
+          <li>Windows</li>
+        </ul>
       </div>
     </section>
 
-    <section class="wrap" aria-labelledby="start">
-      <h2 id="start">Быстрый старт</h2>
-      <div class="split">
-        <ol class="steps">
-          <li><h3>Скачайте сборку для macOS или Windows.</h3></li>
-          <li><h3>Откройте образ Super Audio CD: файл .iso или .dsf.</h3></li>
-          <li><h3>Выберите папку. Кедр положит туда FLAC с тегами диска.</h3></li>
-        </ol>
-        <figure class="shot">
-          <!-- TODO: вставить реальный скриншот -->
-          <img
-            src="https://source.unsplash.com/600x400/?audio,converter"
-            width="600"
-            height="400"
-            alt="Заглушка скриншота: окно Кедра с выбором SACD ISO"
-            onerror="this.onerror=null;this.src='window.png'">
-          <figcaption>Окно Кедра, скриншот-заглушка</figcaption>
-        </figure>
+    <section class="wrap block" aria-labelledby="start">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Быстрый старт</p>
+          <h2 id="start">Три шага от образа<br>к папке с музыкой</h2>
+        </div>
+        <a class="btn primary" href="#download">Скачать сборку</a>
       </div>
-    </section>
-
-    <section class="wrap" aria-labelledby="perks">
-      <h2 id="perks">Преимущества</h2>
-      <ul class="perks">
+      <ol class="steps">
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
-          <h3>Автотеги с диска попадают в каждый файл.</h3>
+          <span class="num">01</span>
+          <h3>Скачайте сборку для macOS или Windows.</h3>
         </li>
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
+          <span class="num">02</span>
+          <h3>Откройте образ Super Audio CD: файл .iso или .dsf.</h3>
+        </li>
+        <li>
+          <span class="num">03</span>
+          <h3>Выберите папку. Кедр положит туда FLAC с тегами диска.</h3>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap block" aria-labelledby="perks">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Возможности</p>
+          <h2 id="perks">Всё нужное для диска,<br><span class="hl">без лишнего</span></h2>
+        </div>
+      </div>
+      <ul class="perks">
+        <li class="featured">
+          <h3>Автотеги с диска попадают в каждый файл.</h3>
+          <p>Исполнитель, альбом, название и номер берутся из оглавления.</p>
+        </li>
+        <li>
           <h3>Командная строка для тех же образов, без окна.</h3>
         </li>
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
           <h3>Русский интерфейс, английский тоже есть.</h3>
         </li>
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
           <h3>Без рекламы и трекеров: конвертация остаётся на компьютере.</h3>
         </li>
       </ul>
     </section>
 
-    <section class="wrap" aria-labelledby="safe">
-      <h2 id="safe">Почему безопасно</h2>
-      <ul class="perks safe">
+    <section class="wrap block hub-block" aria-labelledby="flow">
+      <p class="eyebrow">Путь файла</p>
+      <h2 id="flow">Из образа <span class="hl">в файлы</span></h2>
+      <div class="hub">
+        <p class="hub-core">FLAC</p>
+        <ul>
+          <li>ISO</li>
+          <li>DSF</li>
+          <li>MP3</li>
+          <li>Теги</li>
+        </ul>
+      </div>
+      <p class="lead center">Кедр читает образ на этом компьютере и пишет папку <span class="nowrap">«Исполнитель — Альбом»</span>.</p>
+    </section>
+
+    <section class="stats" aria-label="Коротко о сборке">
+      <ul class="wrap stats-row">
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
-          <h3>Лицензия MIT: исходный код открыт, программу можно ставить и читать.</h3>
+          <strong>176,4 кГц</strong>
+          <span>стерео FLAC по умолчанию</span>
         </li>
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
-          <h3>Образ и готовые файлы остаются на компьютере и никуда не отправляются.</h3>
+          <strong>macOS · Windows</strong>
+          <span>готовые сборки и командная строка</span>
         </li>
         <li>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M3.5 9.2 7 12.5 14.5 5"/>
-          </svg>
-          <h3>Нет телеметрии, аккаунта и рекламных запросов.</h3>
+          <strong>0</strong>
+          <span>телеметрии и аккаунтов</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap block" aria-labelledby="safe">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Почему безопасно</p>
+          <h2 id="safe">Диск не уходит<br>с компьютера</h2>
+        </div>
+      </div>
+      <ul class="safe">
+        <li>
+          <h3>Лицензия MIT</h3>
+          <p>Исходный код открыт, программу можно ставить и читать.</p>
+        </li>
+        <li class="featured">
+          <h3>Локальная обработка</h3>
+          <p>Образ и готовые файлы остаются на компьютере и никуда не отправляются.</p>
+        </li>
+        <li>
+          <h3>Без телеметрии</h3>
+          <p>Нет телеметрии, аккаунта и рекламных запросов.</p>
         </li>
       </ul>
     </section>
   </main>
 
   <footer>
-    <section class="wrap faq" aria-labelledby="faq">
-      <h2 id="faq">Частые вопросы</h2>
-      <div class="faq-list">
-        <details>
-          <summary>Кедр не запускается на macOS</summary>
-          <p>Сборка без нотаризации Apple, поэтому система её останавливает. В Finder щёлкните «Кедр» правой кнопкой, выберите «Открыть» и подтвердите. Нужен Mac с процессором Apple Silicon.</p>
-        </details>
-        <details>
-          <summary>Куда попадают теги</summary>
-          <p>Исполнитель, альбом, название дорожки и номер Кедр берёт из оглавления диска и записывает в каждый FLAC. Папка называется «Исполнитель — Альбом».</p>
-        </details>
-        <details>
-          <summary>Как конвертировать из командной строки</summary>
-          <p>Та же операция, что в окне. По умолчанию стерео FLAC, 176,4 кГц:</p>
-          <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music</code></pre>
-        </details>
+    <section class="wrap faq block" aria-labelledby="faq">
+      <div class="faq-layout">
+        <div>
+          <p class="eyebrow">Вопросы</p>
+          <h2 id="faq">Частые вопросы</h2>
+          <p class="lead">Запуск на Mac, теги и та же операция из терминала.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Кедр не запускается на macOS</summary>
+            <p>Сборка без нотаризации Apple, поэтому система её останавливает. В Finder щёлкните «Кедр» правой кнопкой, выберите «Открыть» и подтвердите. Нужен Mac с процессором Apple Silicon.</p>
+          </details>
+          <details>
+            <summary>Куда попадают теги</summary>
+            <p>Исполнитель, альбом, название дорожки и номер Кедр берёт из оглавления диска и записывает в каждый FLAC. Папка называется «Исполнитель — Альбом».</p>
+          </details>
+          <details>
+            <summary>Как конвертировать из командной строки</summary>
+            <p>Та же операция, что в окне. По умолчанию стерео FLAC, 176,4 кГц:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music</code></pre>
+          </details>
+        </div>
       </div>
     </section>
-    <p class="wrap legal">Кедр · MIT</p>
+    <div class="wrap foot">
+      <div>
+        <p class="mark">Кедр</p>
+        <p class="legal">Конвертер SACD ISO в FLAC. Лицензия MIT.</p>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-macos.dmg">macOS</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-windows.exe">Windows</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>
