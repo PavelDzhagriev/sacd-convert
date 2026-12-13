@@ -125,8 +125,7 @@ h1 {
 
 .btn:focus-visible,
 .mark:focus-visible,
-.site-header nav a:focus-visible,
-.support a:focus-visible {
+.site-header nav a:focus-visible {
   outline: 2px solid var(--copper);
   outline-offset: 3px;
 }
@@ -213,14 +212,6 @@ h2 {
   flex: none;
   margin-top: 3px;
   color: var(--copper);
-}
-
-.support p { color: var(--muted); }
-
-.support .actions { margin: 18px 0; }
-
-.support .github {
-  color: var(--ink);
 }
 
 footer {
