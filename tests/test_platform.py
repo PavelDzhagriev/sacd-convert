@@ -37,9 +37,16 @@ class PlatformTests(unittest.TestCase):
         main = (ROOT / "electron" / "main.js").read_text(encoding="utf-8")
         self.assertIn("taskkill", main)
         self.assertIn('command: "py"', main)
+        self.assertIn("python.exe", main)
 
     def test_scripts_parse(self) -> None:
         subprocess.check_call(["bash", "-n", str(ROOT / "scripts" / "build-sacd-extract.sh")])
         subprocess.check_call(["bash", "-n", str(ROOT / "scripts" / "install-macos.sh")])
+        subprocess.check_call(["bash", "-n", str(ROOT / "scripts" / "build-macos-dmg.sh")])
+        subprocess.check_call(["bash", "-n", str(ROOT / "scripts" / "build-windows-exe.sh")])
+        subprocess.check_call(["python3", "-m", "py_compile", str(ROOT / "scripts" / "bundle_macho.py")])
+        main = (ROOT / "electron" / "main.js").read_text(encoding="utf-8")
+        self.assertIn("app.isPackaged", main)
+        self.assertIn("process.resourcesPath", main)
         subprocess.check_call(["node", "--check", str(ROOT / "electron" / "main.js")])
         subprocess.check_call(["node", "--check", str(ROOT / "electron" / "preload.js")])

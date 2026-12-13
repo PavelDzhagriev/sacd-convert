@@ -6,9 +6,67 @@
   "description": "SACD ISO и DSF в FLAC или MP3",
   "main": "electron/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist:mac": "bash scripts/build-macos-dmg.sh",
+    "dist:win": "bash scripts/build-windows-exe.sh"
   },
   "devDependencies": {
-    "electron": "33.4.11"
+    "electron": "33.4.11",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.kedr.dsdflac",
+    "productName": "Кедр",
+    "executableName": "Kedr",
+    "asar": true,
+    "directories": {
+      "output": "dist/release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "build/pack-resources/kedr", "to": "kedr" },
+      { "from": "build/pack-resources/bin", "to": "bin" },
+      { "from": "build/pack-resources/lib", "to": "lib" },
+      { "from": "build/pack-resources/python", "to": "python" },
+      { "from": "build/pack-resources/licenses", "to": "licenses" }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "gatekeeperAssess": false,
+      "minimumSystemVersion": "11.0",
+      "target": [
+        { "target": "dmg", "arch": ["arm64"] }
+      ],
+      "extendInfo": {
+        "CFBundleDisplayName": "Кедр",
+        "NSHighResolutionCapable": true
+      }
+    },
+    "dmg": {
+      "artifactName": "kedr-macos.${ext}",
+      "title": "Кедр ${version}"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "kedr-windows.${ext}",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "kedr-windows.${ext}",
+      "shortcutName": "Кедр",
+      "uninstallDisplayName": "Кедр",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

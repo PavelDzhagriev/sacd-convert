@@ -4,7 +4,10 @@ const fs = require("fs");
 const net = require("net");
 const path = require("path");
 
-const ROOT = path.resolve(__dirname, "..");
+function resourceRoot() {
+  if (app.isPackaged) return process.resourcesPath;
+  return path.resolve(__dirname, "..");
+}
 
 app.setName("Кедр");
 
@@ -90,6 +93,12 @@ function waitForEngine(child, port) {
 }
 
 function pythonLaunch() {
+  if (app.isPackaged && process.platform === "darwin") {
+    return { command: path.join(process.resourcesPath, "python", "bin", "python3"), prefix: [] };
+  }
+  if (app.isPackaged && process.platform === "win32") {
+    return { command: path.join(process.resourcesPath, "python", "python.exe"), prefix: [] };
+  }
   if (process.platform !== "win32") return { command: "python3", prefix: [] };
   const options = [
     ["py", ["-3"]],
@@ -108,19 +117,47 @@ function pythonLaunch() {
 
 async function startEngine() {
   const port = await freePort();
-  const env = { ...process.env, PYTHONPATH: ROOT, PYTHONUNBUFFERED: "1" };
+  const root = resourceRoot();
+  const env = { ...process.env, PYTHONPATH: root, PYTHONUNBUFFERED: "1" };
+  if (app.isPackaged) {
+    env.KEDR_RESOURCES = root;
+    env.PYTHONDONTWRITEBYTECODE = "1";
+    env.PYTHONNOUSERSITE = "1";
+  }
   if (process.platform === "darwin") {
-    env.PATH = ["/opt/homebrew/bin", "/usr/local/bin", env.PATH || ""].filter(Boolean).join(":");
+    const prefixes = ["/opt/homebrew/bin", "/usr/local/bin"];
+    if (app.isPackaged) prefixes.unshift(path.join(root, "bin"));
+    env.PATH = [...prefixes, env.PATH || ""].filter(Boolean).join(":");
+    if (app.isPackaged) {
+      for (const [key, name] of [
+        ["KEDR_SACD_EXTRACT", "sacd_extract"],
+        ["KEDR_FFMPEG", "ffmpeg"],
+        ["KEDR_FFPROBE", "ffprobe"],
+      ]) {
+        const candidate = path.join(root, "bin", name);
+        if (fs.existsSync(candidate)) env[key] = candidate;
+      }
+    }
   }
   if (process.platform === "win32") {
     env.PYTHONUTF8 = "1";
     env.PYTHONIOENCODING = "utf-8";
-    const extractor = path.join(ROOT, "bin", "sacd_extract.exe");
-    if (!env.KEDR_SACD_EXTRACT && fs.existsSync(extractor)) env.KEDR_SACD_EXTRACT = extractor;
+    if (app.isPackaged) {
+      const bin = path.join(root, "bin");
+      env.PATH = [bin, env.PATH || ""].filter(Boolean).join(";");
+    }
+    for (const [key, name] of [
+      ["KEDR_SACD_EXTRACT", "sacd_extract.exe"],
+      ["KEDR_FFMPEG", "ffmpeg.exe"],
+      ["KEDR_FFPROBE", "ffprobe.exe"],
+    ]) {
+      const candidate = path.join(root, "bin", name);
+      if (!env[key] && fs.existsSync(candidate)) env[key] = candidate;
+    }
   }
   const python = pythonLaunch();
   const child = spawn(python.command, [...python.prefix, "-m", "kedr", "serve", "--port", String(port)], {
-    cwd: ROOT,
+    cwd: app.isPackaged ? app.getPath("home") : root,
     env,
     detached: process.platform !== "win32",
     windowsHide: true,
@@ -162,7 +199,7 @@ function createWindow(port) {
     minHeight: 640,
     backgroundColor: "#14110e",
     title: "Кедр",
-    icon: path.join(ROOT, "kedr", "web", "icon.png"),
+    icon: path.join(resourceRoot(), "kedr", "web", "icon.png"),
     titleBarStyle: darwin ? "hiddenInset" : "default",
     trafficLightPosition: darwin ? { x: 16, y: 18 } : undefined,
     webPreferences: {
