@@ -31,7 +31,7 @@ img { max-width: 100%; height: auto; display: block; }
 
 a { color: inherit; }
 
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
 
 .wrap {
   width: min(var(--max), calc(100% - 32px));
@@ -136,6 +136,14 @@ h2 {
   margin-bottom: 22px;
   font-size: 1.55rem;
   letter-spacing: -0.02em;
+}
+
+.steps h3,
+.perks h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
 }
 
 .split {
