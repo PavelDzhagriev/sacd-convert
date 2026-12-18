@@ -4,28 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Кедр — конвертер SACD ISO в FLAC на Mac и Windows</title>
-  <meta name="description" content="Кедр переводит SACD ISO и DSF в FLAC или MP3 на macOS и Windows. Теги диска пишутся в файлы. Конвертация локально, без телеметрии. Лицензия MIT.">
+  <meta name="description" content="Кедр переводит SACD ISO и DSF в FLAC, Opus, AAC или MP3 на Mac и Windows. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.">
   <link rel="canonical" href="https://paveldzhagriev.github.io/sacd-convert/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:url" content="https://paveldzhagriev.github.io/sacd-convert/">
   <meta property="og:title" content="Кедр — конвертер SACD ISO в FLAC на Mac и Windows">
-  <meta property="og:description" content="Кедр переводит SACD ISO и DSF в FLAC или MP3 на macOS и Windows. Теги диска пишутся в файлы. Конвертация локально, без телеметрии. Лицензия MIT.">
+  <meta property="og:description" content="Кедр переводит SACD ISO и DSF в FLAC, Opus, AAC или MP3 на Mac и Windows. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.">
   <meta property="og:image" content="https://paveldzhagriev.github.io/sacd-convert/window.png">
-  <meta property="og:image:alt" content="Окно Кедра: выбор SACD ISO перед конвертацией в FLAC">
+  <meta property="og:image:alt" content="Окно Кедра: альбом, спектр дорожки и плеер внизу">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Кедр — конвертер SACD ISO в FLAC на Mac и Windows">
-  <meta name="twitter:description" content="Кедр переводит SACD ISO и DSF в FLAC или MP3 на macOS и Windows. Теги диска пишутся в файлы. Конвертация локально, без телеметрии. Лицензия MIT.">
+  <meta name="twitter:description" content="Кедр переводит SACD ISO и DSF в FLAC, Opus, AAC или MP3 на Mac и Windows. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.">
   <meta name="twitter:image" content="https://paveldzhagriev.github.io/sacd-convert/window.png">
-  <meta name="twitter:image:alt" content="Окно Кедра: выбор SACD ISO перед конвертацией в FLAC">
-  <link rel="stylesheet" href="landing.css?v=2">
+  <meta name="twitter:image:alt" content="Окно Кедра: альбом, спектр дорожки и плеер внизу">
+  <!-- Яндекс.Вебмастер → Подтверждение прав → мета-тег: замените YANDEX_VERIFICATION_ID на значение content. -->
+  <meta name="yandex-verification" content="YANDEX_VERIFICATION_ID">
+  <!-- Google Search Console → подтверждение права собственности → мета-тег: замените GOOGLE_VERIFICATION_ID на значение content. -->
+  <meta name="google-site-verification" content="GOOGLE_VERIFICATION_ID">
+  <link rel="stylesheet" href="landing.css?v=8">
 </head>
 <body>
-  <p class="topbar">Образ остаётся на компьютере. Телеметрии нет. <a href="#safe">Почему это безопасно</a></p>
+  <p class="topbar">Файлы не отправляются. Телеметрии нет. <a href="#safe">Почему это безопасно</a></p>
 
   <header class="site-header">
     <div class="wrap bar">
-      <a class="mark" href="#top">Кедр</a>
+      <a class="mark" href="#top">
+        <svg class="mark-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#221f1c"/>
+          <path fill="#e0a15a" d="M16 5 20.2 12.2H11.8L16 5Z"/>
+          <path fill="#e8bc7a" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
+          <path fill="#f3e6d4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
+          <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#a56b32"/>
+        </svg>
+        Кедр
+      </a>
       <nav aria-label="Разделы">
         <a href="#start">Старт</a>
         <a href="#perks">Возможности</a>
@@ -42,22 +55,19 @@
       <div class="hero-copy">
         <p class="eyebrow">Конвертер Super Audio CD</p>
         <h1>Кедр переводит<br><span class="hl">SACD ISO в FLAC</span></h1>
-        <p class="lead">Для macOS и Windows, есть командная строка. Теги альбома, исполнителя и дорожек переносятся в файлы сами.</p>
+        <p class="lead">Для macOS и Windows, есть командная строка. Профиль ставит формат под плеер, телефон или архив. По готовой дорожке Кедр строит спектр и даёт её послушать.</p>
         <div class="actions" id="download">
-          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-macos.dmg">Скачать для macOS</a>
-          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-windows.exe">Скачать для Windows</a>
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.0.0/kedr-macos.dmg">Скачать для macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.0.0/kedr-windows.exe">Скачать для Windows</a>
         </div>
-        <p class="aside">Не открывается на Mac? <a href="#faq">Как запустить</a></p>
+        <p class="aside">Версия 2.0.0. Не открывается на Mac? <a href="#faq">Как запустить</a></p>
       </div>
       <figure class="frame">
-        <!-- TODO: вставить реальный скриншот -->
-        <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>Кедр</span></div>
         <img
-          src="https://source.unsplash.com/600x400/?audio,converter"
-          width="800"
-          height="500"
-          alt="Заглушка скриншота: окно Кедра с выбором SACD ISO"
-          onerror="this.onerror=null;this.src='window.png'">
+          src="window.png"
+          width="1126"
+          height="810"
+          alt="Окно Кедра: Countdown to Extinction, спектр дорожки Symphony of Destruction и плеер на 1:42">
       </figure>
     </section>
 
@@ -68,6 +78,8 @@
           <li>ISO</li>
           <li>DSF</li>
           <li>FLAC</li>
+          <li>Opus</li>
+          <li>AAC</li>
           <li>MP3</li>
           <li>macOS</li>
           <li>Windows</li>
@@ -94,7 +106,7 @@
         </li>
         <li>
           <span class="num">03</span>
-          <h3>Выберите папку. Кедр положит туда FLAC с тегами диска.</h3>
+          <h3>Выберите, куда слушать, и папку. По готовой дорожке спектр и плеер уже в окне.</h3>
         </li>
       </ol>
     </section>
@@ -106,21 +118,47 @@
           <h2 id="perks">Всё нужное для диска,<br><span class="hl">без лишнего</span></h2>
         </div>
       </div>
+      <p class="lead perks-lead">Hi-Fi — FLAC 24/96 или 16/44,1. Телефон — Opus 320 или AAC 256. Архив — FLAC 24/352,8. Ниже профиль можно поправить.</p>
       <ul class="perks">
         <li class="featured">
-          <h3>Автотеги с диска попадают в каждый файл.</h3>
-          <p>Исполнитель, альбом, название и номер берутся из оглавления.</p>
+          <h3>Спектр по каждой готовой дорожке.</h3>
+          <p>Ось линейная, до половины частоты файла. Под курсором — время, частота и уровень. Картинка на диск не пишется: счёт идёт вторым потоком, пока пишется следующая дорожка.</p>
         </li>
         <li>
-          <h3>Командная строка для тех же образов, без окна.</h3>
+          <h3>Плеер внизу окна.</h3>
+          <p>Пуск и пауза, соседние дорожки, место в записи и громкость. Полоса остаётся, даже если спектр закрыт.</p>
         </li>
         <li>
-          <h3>Русский интерфейс, английский тоже есть.</h3>
+          <h3>Полка, очередь и фрагмент на 30 секунд.</h3>
+          <p>Несколько альбомов идут по очереди. Дорожку можно подвинуть, пропустить или поставить на паузу. Фрагмент пишется отдельным файлом, с теми же тегами и пометкой Kedr preview.</p>
         </li>
         <li>
-          <h3>Без рекламы и трекеров: конвертация остаётся на компьютере.</h3>
+          <h3>Теги, обложка и громкость без перезаписи сэмплов.</h3>
+          <p>Своё имя важнее автозаполнения. ReplayGain пишется в FLAC из одного измерения. Для MP3, Opus и AAC те же числа лежат в levels.txt.</p>
         </li>
       </ul>
+      <div class="shots">
+        <figure class="shot">
+          <div class="frame">
+            <img
+              src="spectrum.png"
+              width="670"
+              height="236"
+              alt="Спектр Symphony of Destruction: музыка ниже линии 40 кГц, бегунок на 1:42">
+          </div>
+          <figcaption class="caption">Symphony of Destruction, бегунок на 1:42. Линия 40 кГц — срез шума, ниже него музыка. Щелчок ставит бегунок.</figcaption>
+        </figure>
+        <figure class="shot player-shot">
+          <div class="frame">
+            <img
+              src="player.png"
+              width="1038"
+              height="80"
+              alt="Плеер Кедра: Symphony of Destruction, 1:42 из 4:03, громкость и соседние дорожки">
+          </div>
+          <figcaption class="caption">Плеер не закрывается вместе со спектром. Громкость запоминается.</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="wrap block hub-block" aria-labelledby="flow">
@@ -131,7 +169,7 @@
         <ul>
           <li>ISO</li>
           <li>DSF</li>
-          <li>MP3</li>
+          <li>Opus</li>
           <li>Теги</li>
         </ul>
       </div>
@@ -141,8 +179,8 @@
     <section class="stats" aria-label="Коротко о сборке">
       <ul class="wrap stats-row">
         <li>
-          <strong>176,4 кГц</strong>
-          <span>стерео FLAC по умолчанию</span>
+          <strong>24/96</strong>
+          <span>профиль Hi-Fi, FLAC</span>
         </li>
         <li>
           <strong>macOS · Windows</strong>
@@ -169,7 +207,7 @@
         </li>
         <li class="featured">
           <h3>Локальная обработка</h3>
-          <p>Образ и готовые файлы остаются на компьютере и никуда не отправляются.</p>
+          <p>Образ и готовые файлы остаются на компьютере. Запрос в MusicBrainz уходит только если включить галочку: в нём название альбома и исполнитель, не сам файл.</p>
         </li>
         <li>
           <h3>Без телеметрии</h3>
@@ -185,7 +223,7 @@
         <div>
           <p class="eyebrow">Вопросы</p>
           <h2 id="faq">Частые вопросы</h2>
-          <p class="lead">Запуск на Mac, теги и та же операция из терминала.</p>
+          <p class="lead">Запуск на Mac, теги, сеть и та же операция из терминала.</p>
         </div>
         <div class="faq-list">
           <details>
@@ -193,13 +231,21 @@
             <p>Сборка без нотаризации Apple, поэтому система её останавливает. В Finder щёлкните «Кедр» правой кнопкой, выберите «Открыть» и подтвердите. Нужен Mac с процессором Apple Silicon.</p>
           </details>
           <details>
-            <summary>Куда попадают теги</summary>
-            <p>Исполнитель, альбом, название дорожки и номер Кедр берёт из оглавления диска и записывает в каждый FLAC. Папка называется «Исполнитель — Альбом».</p>
+            <summary>Куда попадают теги и обложка</summary>
+            <p>Исполнитель, альбом, название и номер Кедр берёт из оглавления. Своё имя и название альбома важнее автозаполнения. Обложка вкладывается в FLAC, MP3 и AAC. Opus в текущем ffmpeg картинку не принимает: звук пишется полностью. Фрагмент на 30 секунд получает те же теги, а в комментарии стоит Kedr preview.</p>
+          </details>
+          <details>
+            <summary>Уходит ли что-нибудь в сеть</summary>
+            <p>Файлы не отправляются. Если включить галочку, Кедр спрашивает MusicBrainz: название альбома и исполнитель. Ответ кэшируется. Без галочки запросов нет.</p>
+          </details>
+          <details>
+            <summary>Где спектр и можно ли послушать результат</summary>
+            <p>Спектр строится по готовому файлу и на диск не кладётся. Внизу окна плеер: пуск, соседние дорожки, место и громкость. Метки ReplayGain пишутся в FLAC, сэмплы не меняются. Для MP3, Opus и AAC те же числа в levels.txt рядом с альбомом.</p>
           </details>
           <details>
             <summary>Как конвертировать из командной строки</summary>
-            <p>Та же операция, что в окне. По умолчанию стерео FLAC, 176,4 кГц:</p>
-            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music</code></pre>
+            <p>Та же операция, что в окне. Профиль Hi-Fi, FLAC 24/96:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --profile hifi-96</code></pre>
           </details>
         </div>
       </div>
@@ -207,11 +253,11 @@
     <div class="wrap foot">
       <div>
         <p class="mark">Кедр</p>
-        <p class="legal">Конвертер SACD ISO в FLAC. Лицензия MIT.</p>
+        <p class="legal">Версия 2.0.0. Конвертер SACD ISO в FLAC. Лицензия MIT.</p>
       </div>
       <div class="foot-links">
-        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-macos.dmg">macOS</a>
-        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v1.0.0/kedr-windows.exe">Windows</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.0.0/kedr-macos.dmg">macOS</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.0.0/kedr-windows.exe">Windows</a>
         <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
       </div>
     </div>

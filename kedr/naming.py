@@ -22,6 +22,12 @@ def album_dirname(disc: Disc, area: Area) -> str:
     return name
 
 
+def preview_filename(number: int, title: str, extension: str = "flac") -> str:
+    name = track_filename(number, title, extension)
+    stem, ext = name.rsplit(".", 1)
+    return f"{stem}.preview.{ext}"
+
+
 def track_filename(number: int, title: str, extension: str = "flac") -> str:
     suffix = extension.lstrip(".").lower() or "flac"
     safe = sanitize(title, "")

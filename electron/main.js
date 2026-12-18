@@ -53,6 +53,9 @@ function dialogCopy(locale) {
       filter: "SACD и DSD",
       all: "Все файлы",
       folderTitle: "Папка для альбомов",
+      shelfTitle: "Папка с дисками",
+      imageTitle: "Обложка альбома",
+      imageFilter: "JPEG и PNG",
     };
   }
   return {
@@ -60,6 +63,9 @@ function dialogCopy(locale) {
     filter: "SACD and DSD",
     all: "All files",
     folderTitle: "Album folder",
+    shelfTitle: "Folder of discs",
+    imageTitle: "Album cover",
+    imageFilter: "JPEG and PNG",
   };
 }
 
@@ -221,20 +227,27 @@ function buildMenu() {
 
 ipcMain.handle("kedr:pick", async (_event, kind, locale) => {
   const parent = BrowserWindow.getFocusedWindow() || mainWindow;
-  const file = kind === "iso" || kind === "file";
   const copy = dialogCopy(locale === "ru" ? "ru" : locale === "en" ? "en" : systemLocale());
+  const image = kind === "image";
+  const shelf = kind === "shelf";
+  const file = kind === "iso" || kind === "file" || image;
   const result = await dialog.showOpenDialog(parent, file
     ? {
-      title: copy.fileTitle,
+      title: image ? copy.imageTitle : copy.fileTitle,
       properties: ["openFile"],
-      filters: [
-        { name: copy.filter, extensions: ["iso", "dsf", "dff"] },
-        { name: copy.all, extensions: ["*"] },
-      ],
+      filters: image
+        ? [
+          { name: copy.imageFilter, extensions: ["jpg", "jpeg", "png"] },
+          { name: copy.all, extensions: ["*"] },
+        ]
+        : [
+          { name: copy.filter, extensions: ["iso", "dsf", "dff"] },
+          { name: copy.all, extensions: ["*"] },
+        ],
     }
     : {
-      title: copy.folderTitle,
-      properties: ["openDirectory", "createDirectory"],
+      title: shelf ? copy.shelfTitle : copy.folderTitle,
+      properties: shelf ? ["openDirectory"] : ["openDirectory", "createDirectory"],
     });
   if (result.canceled || !result.filePaths[0]) return { cancelled: true };
   return { path: result.filePaths[0] };

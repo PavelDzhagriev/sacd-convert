@@ -12,6 +12,10 @@ class Cancelled(KedrError):
         super().__init__("Остановлено")
 
 
+class TrackSkipped(Exception):
+    """Текущую дорожку сняли с очереди, остальные продолжаются."""
+
+
 @dataclass
 class Track:
     number: int
@@ -67,6 +71,7 @@ class Disc:
     date: str = ""
     catalog: str = ""
     areas: list[Area] = field(default_factory=list)
+    track_files: dict[int, str] = field(default_factory=dict)
 
     @property
     def year(self) -> str:
@@ -95,6 +100,11 @@ class Disc:
         }
 
 
+FLAC_RATES = (44100, 88200, 96000, 176400, 352800)
+LOSSY_BITRATES = (128, 192, 256, 320)
+LOSSY_FORMATS = ("mp3", "opus", "aac")
+
+
 @dataclass
 class EncodeSettings:
     rate: int = 176400
@@ -105,20 +115,30 @@ class EncodeSettings:
     bitrate: int = 320
 
     def validate(self) -> None:
-        if self.format not in ("flac", "mp3"):
-            raise KedrError("Формат: FLAC или MP3.")
+        if self.format not in ("flac", "mp3", "opus", "aac"):
+            raise KedrError("Формат: FLAC, MP3, Opus или AAC.")
         if self.format == "flac":
-            if self.rate not in (88200, 176400, 352800):
-                raise KedrError("Для FLAC частота: 88,2, 176,4 или 352,8 кГц.")
+            if self.rate not in FLAC_RATES:
+                raise KedrError("Для FLAC частота: 44,1, 88,2, 96, 176,4 или 352,8 кГц.")
             if self.bits not in (16, 24):
                 raise KedrError("Разрядность FLAC: 16 или 24 бита.")
             if not 0 <= self.compression <= 8:
                 raise KedrError("Сжатие FLAC — от 0 до 8.")
-        else:
+        elif self.format == "mp3":
             if self.rate not in (44100, 48000):
                 raise KedrError("Для MP3 частота 44,1 или 48 кГц. Выше MPEG не хранит.")
-            if self.bitrate not in (128, 192, 256, 320):
+            if self.bitrate not in LOSSY_BITRATES:
                 raise KedrError("Битрейт MP3: 128, 192, 256 или 320 кбит/с.")
+        elif self.format == "opus":
+            if self.rate != 48000:
+                raise KedrError("Для Opus частота 48 кГц.")
+            if self.bitrate not in LOSSY_BITRATES:
+                raise KedrError("Битрейт Opus: 128, 192, 256 или 320 кбит/с.")
+        else:
+            if self.rate not in (44100, 48000):
+                raise KedrError("Для AAC частота 44,1 или 48 кГц.")
+            if self.bitrate not in LOSSY_BITRATES:
+                raise KedrError("Битрейт AAC: 128, 192, 256 или 320 кбит/с.")
         if self.lowpass < 0 or self.lowpass > 80000:
             raise KedrError("Частота среза должна быть от 0 до 80 кГц.")
         if self.lowpass and self.lowpass >= self.rate / 2:
@@ -128,9 +148,13 @@ class EncodeSettings:
             )
 
     @property
+    def lossy(self) -> bool:
+        return self.format in LOSSY_FORMATS
+
+    @property
     def suffix(self) -> str:
-        return "mp3" if self.format == "mp3" else "flac"
+        return {"mp3": "mp3", "opus": "opus", "aac": "m4a"}.get(self.format, "flac")
 
     @property
     def label(self) -> str:
-        return "MP3" if self.format == "mp3" else "FLAC"
+        return {"mp3": "MP3", "opus": "Opus", "aac": "AAC"}.get(self.format, "FLAC")

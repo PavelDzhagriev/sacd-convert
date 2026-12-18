@@ -4,13 +4,18 @@ import argparse
 import signal
 import sys
 import threading
+from pathlib import Path
 
 from kedr import __version__
+from kedr.check import dry_run
+from kedr.jobs import Job, _run_shelf
 from kedr.models import EncodeSettings, KedrError
 from kedr.naming import format_duration
-from kedr.pipeline import Reporter, convert
+from kedr.pipeline import Reporter, convert, preview
 from kedr.probe import describe, probe
+from kedr.profiles import settings_for, variants
 from kedr.server import health, serve
+from kedr.shelf import discover, estimate_shelf
 from kedr.tools import ProcSlot
 
 
@@ -56,6 +61,12 @@ def main(argv: list[str] | None = None) -> int:
             return _tools()
         if args.command == "convert":
             return _convert(args)
+        if args.command == "check":
+            return _check(args)
+        if args.command == "batch":
+            return _batch(args)
+        if args.command == "preview":
+            return _preview(args)
     except KedrError as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -69,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kedr",
-        description="Кедр переводит SACD ISO и DSF в FLAC или MP3.",
+        description="Кедр переводит SACD ISO и DSF в FLAC, MP3, Opus или AAC.",
     )
     parser.add_argument("--version", action="version", version=f"Кедр {__version__}")
     commands = parser.add_subparsers(dest="command")
@@ -81,17 +92,18 @@ def _parser() -> argparse.ArgumentParser:
     info = commands.add_parser("info", help="Показать оглавление")
     info.add_argument("source")
 
-    convert_cmd = commands.add_parser("convert", help="Преобразовать в FLAC или MP3")
-    convert_cmd.add_argument("source")
-    convert_cmd.add_argument("-o", "--output", required=True, help="Папка для альбома")
-    convert_cmd.add_argument("--format", choices=("flac", "mp3"), default="flac")
-    convert_cmd.add_argument("--mode", choices=("stereo", "multi"), default="stereo")
-    convert_cmd.add_argument("--tracks", default="", help="Номера через запятую: 1,2,5")
-    convert_cmd.add_argument("--rate", type=int, default=None, help="Гц. FLAC: 88200/176400/352800. MP3: 44100/48000")
-    convert_cmd.add_argument("--bits", type=int, default=24)
-    convert_cmd.add_argument("--lowpass", type=int, default=None, help="Гц, 0 — без среза")
-    convert_cmd.add_argument("--compression", type=int, default=8)
-    convert_cmd.add_argument("--bitrate", type=int, default=320, help="кбит/с для MP3")
+    profiles = [item["id"] for item in variants()]
+    convert_cmd = commands.add_parser("convert", help="Преобразовать в FLAC, MP3, Opus или AAC")
+    _convert_flags(convert_cmd, profiles)
+
+    check_cmd = commands.add_parser("check", help="Оценить размер и проверить структуру, без записи")
+    _convert_flags(check_cmd, profiles)
+
+    batch_cmd = commands.add_parser("batch", help="Преобразовать все ISO и DSF в папке")
+    _convert_flags(batch_cmd, profiles)
+
+    preview_cmd = commands.add_parser("preview", help="30-секундный фрагмент одной дорожки")
+    _convert_flags(preview_cmd, profiles)
 
     commands.add_parser("tools", help="Проверить ffmpeg и sacd_extract")
     return parser
@@ -113,20 +125,52 @@ def _info(source: str) -> int:
     return 0
 
 
-def _convert(args: argparse.Namespace) -> int:
-    numbers = None
-    if args.tracks.strip():
-        numbers = [int(part) for part in args.tracks.split(",") if part.strip()]
-    rate = args.rate if args.rate is not None else (44100 if args.format == "mp3" else 176400)
-    lowpass = args.lowpass if args.lowpass is not None else (20000 if args.format == "mp3" else 40000)
-    settings = EncodeSettings(
-        rate=rate,
-        bits=args.bits,
-        lowpass=lowpass,
-        compression=args.compression,
-        format=args.format,
-        bitrate=args.bitrate,
+def _convert_flags(command: argparse.ArgumentParser, profiles: list[str]) -> None:
+    command.add_argument("source")
+    command.add_argument("-o", "--output", required=True, help="Папка для альбома")
+    command.add_argument("--format", choices=("flac", "mp3", "opus", "aac"), default=None)
+    command.add_argument("--profile", choices=profiles, default="", help="hifi-96, hifi-cd, phone-opus, phone-aac, archive")
+    command.add_argument("--mode", choices=("stereo", "multi"), default="stereo")
+    command.add_argument("--tracks", default="", help="Номера через запятую, в порядке очереди: 3,1,2")
+    command.add_argument("--rate", type=int, default=None, help="Гц")
+    command.add_argument("--bits", type=int, default=None)
+    command.add_argument("--lowpass", type=int, default=None, help="Гц, 0 — без среза")
+    command.add_argument("--compression", type=int, default=None)
+    command.add_argument("--bitrate", type=int, default=None, help="кбит/с для MP3, Opus и AAC")
+    command.add_argument("--cover", default="", help="JPEG или PNG")
+    command.add_argument("--musicbrainz", action="store_true", help="Дополнить пустые теги и обложку")
+
+
+def _settings(args: argparse.Namespace) -> EncodeSettings:
+    preset = settings_for(args.profile) if args.profile else None
+    fmt = args.format or (preset.format if preset else "flac")
+    if fmt in ("mp3", "aac"):
+        default_rate, default_lowpass = 44100, 20000
+    elif fmt == "opus":
+        default_rate, default_lowpass = 48000, 20000
+    else:
+        default_rate, default_lowpass = 176400, 40000
+    if preset and args.format is None:
+        default_rate, default_lowpass = preset.rate, preset.lowpass
+    return EncodeSettings(
+        rate=args.rate if args.rate is not None else default_rate,
+        bits=args.bits if args.bits is not None else (preset.bits if preset else 24),
+        lowpass=args.lowpass if args.lowpass is not None else default_lowpass,
+        compression=args.compression if args.compression is not None else (preset.compression if preset else 8),
+        format=fmt,
+        bitrate=args.bitrate if args.bitrate is not None else (preset.bitrate if preset else 320),
     )
+
+
+def _numbers(raw: str) -> list[int] | None:
+    if not raw.strip():
+        return None
+    return [int(part) for part in raw.split(",") if part.strip()]
+
+
+def _convert(args: argparse.Namespace) -> int:
+    numbers = _numbers(args.tracks)
+    settings = _settings(args)
     stop = threading.Event()
     slot = ProcSlot()
 
@@ -144,6 +188,61 @@ def _convert(args: argparse.Namespace) -> int:
         reporter=CliReporter(settings.label),
         stop=stop,
         slot=slot,
+        cover=args.cover,
+        musicbrainz=args.musicbrainz,
+        profile=args.profile,
+    )
+    print(f"\nГотово: {folder}")
+    return 0
+
+
+def _batch(args: argparse.Namespace) -> int:
+    settings = _settings(args)
+    albums = discover(args.source)
+    report = estimate_shelf(args.source, settings, args.output)
+    print(report["summary"])
+    for warning in report["warnings"]:
+        print(f"- {warning}")
+    job = Job()
+    job.kind = "batch"
+    job.profile = args.profile
+    job.seed_albums(albums)
+    _run_shelf(job, albums, args.output, settings, args.cover, None, args.musicbrainz, args.profile)
+    if job.status == "error":
+        raise KedrError(job.error or job.message)
+    print(f"\nГотово: {args.output}")
+    return 0 if job.status == "done" else 1
+
+
+def _check(args: argparse.Namespace) -> int:
+    if Path(args.source).expanduser().is_dir():
+        report = estimate_shelf(args.source, _settings(args), args.output)
+    else:
+        report = dry_run(args.source, args.output, _settings(args), args.mode, _numbers(args.tracks))
+    print(report["summary"])
+    for warning in report["warnings"]:
+        print(f"- {warning}")
+    return 0
+
+
+def _preview(args: argparse.Namespace) -> int:
+    numbers = _numbers(args.tracks) or [1]
+    if len(numbers) != 1:
+        raise KedrError("Для фрагмента укажите одну дорожку: --tracks 1")
+    settings = _settings(args)
+    stop = threading.Event()
+    slot = ProcSlot()
+    folder, _files = preview(
+        args.source,
+        args.output,
+        settings,
+        mode=args.mode,
+        track_number=numbers[0],
+        reporter=CliReporter(settings.label),
+        stop=stop,
+        slot=slot,
+        cover=args.cover,
+        musicbrainz=args.musicbrainz,
     )
     print(f"\nГотово: {folder}")
     return 0

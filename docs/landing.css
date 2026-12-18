@@ -74,10 +74,19 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
   letter-spacing: -0.03em;
   text-decoration: none;
   font-size: 1.15rem;
+}
+
+.mark-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
 }
 
 .bar nav {
@@ -91,6 +100,7 @@ h1, h2, h3, p { margin: 0; }
   color: var(--muted);
   text-decoration: none;
   font-size: 0.95rem;
+  transition: color 160ms ease;
 }
 
 .bar nav a:hover { color: var(--ink); }
@@ -184,6 +194,7 @@ h1 {
   text-decoration: none;
   font: inherit;
   font-size: 0.98rem;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
 .btn:hover { border-color: var(--copper); }
@@ -194,6 +205,8 @@ h1 {
   color: var(--copper-ink);
   font-weight: 700;
 }
+
+.btn.primary:hover { background: #e8ae6a; border-color: #e8ae6a; }
 
 .btn:focus-visible,
 .mark:focus-visible,
@@ -236,35 +249,49 @@ h1 {
   pointer-events: none;
 }
 
-.chrome {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-  background: #1a1612;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.chrome i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(227, 154, 75, 0.7);
-}
-
-.chrome span { margin-left: 6px; }
-
 .frame img {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   height: auto;
-  aspect-ratio: 2240 / 1400;
+  aspect-ratio: 1126 / 810;
   object-fit: cover;
   object-position: top center;
   background: linear-gradient(160deg, #2a2118, #14110e);
+}
+
+.perks-lead {
+  max-width: 62ch;
+  margin: -8px 0 22px;
+}
+
+.shots {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.shot { margin: 0; min-width: 0; }
+
+.shots .frame::before { display: none; }
+
+.shots .frame img {
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.shots .caption {
+  width: auto;
+  margin: 10px 0 0;
+}
+
+.caption {
+  width: min(760px, 100%);
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .strip {
@@ -529,6 +556,7 @@ h2 {
 .foot-links a {
   color: var(--muted);
   text-decoration: none;
+  transition: color 160ms ease;
 }
 
 .foot-links a:hover { color: var(--ink); }
@@ -594,6 +622,7 @@ h2 {
   .steps,
   .perks,
   .safe,
+  .shots,
   .stats-row { grid-template-columns: 1fr; }
 
   .nowrap { white-space: normal; }
@@ -631,4 +660,100 @@ h2 {
   }
 
   .block { padding: 56px 0; }
+
+  .player-shot .frame img {
+    width: 100%;
+    height: 96px;
+    object-fit: cover;
+    object-position: 63% center;
+  }
+}
+
+/* Движение отмечает вход и ответ. Кадры спектра и плеера не оживают. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ember {
+  50% { transform: scale(1.035); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > * {
+    animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hero-copy > *:nth-child(2) { animation-delay: 0.05s; }
+  .hero-copy > *:nth-child(3) { animation-delay: 0.1s; }
+  .hero-copy > *:nth-child(4) { animation-delay: 0.16s; }
+  .hero-copy > *:nth-child(5) { animation-delay: 0.22s; }
+
+  .hero .frame {
+    animation: rise 0.7s 0.12s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hub-core { animation: ember 4.8s ease-in-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    .steps li,
+    .perks li,
+    .safe li,
+    .shot,
+    .stats-row li,
+    .hub,
+    .faq-list details {
+      animation: rise linear both;
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: entry 0% entry 28%;
+    }
+
+    .steps li:nth-child(2),
+    .perks li:nth-child(2),
+    .safe li:nth-child(2),
+    .stats-row li:nth-child(2),
+    .faq-list details:nth-child(2) { animation-range: entry 6% entry 34%; }
+
+    .steps li:nth-child(3),
+    .perks li:nth-child(3),
+    .safe li:nth-child(3),
+    .stats-row li:nth-child(3),
+    .faq-list details:nth-child(3) { animation-range: entry 12% entry 40%; }
+
+    .perks li:nth-child(4),
+    .faq-list details:nth-child(4) { animation-range: entry 16% entry 44%; }
+
+    .faq-list details:nth-child(5) { animation-range: entry 20% entry 48%; }
+
+    .shot:nth-child(2) { animation-range: entry 8% entry 36%; }
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .faq-list details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: height 0.28s ease, opacity 0.28s ease;
+    }
+
+    .faq-list details[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }

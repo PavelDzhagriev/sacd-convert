@@ -1,26 +1,33 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from kedr import __version__
+from kedr.artwork import allowed
+from kedr.check import dry_run
 from kedr.dialogs import DialogUnavailable, choose, reveal
-from kedr.jobs import JobStore, launch
+from kedr.jobs import JobStore, launch, launch_batch, launch_preview
 from kedr.models import EncodeSettings, KedrError
 from kedr.probe import describe, probe
-from kedr.tools import ffmpeg_has_lame, ffmpeg_has_soxr, find_tool, tool_version
+from kedr.profiles import grouped
+from kedr.shelf import estimate_shelf
+from kedr.tools import ffmpeg_has_aac, ffmpeg_has_lame, ffmpeg_has_opus, ffmpeg_has_soxr, ffprobe_path, find_tool, tool_version, utf8_env
 
 WEB = Path(__file__).resolve().parent / "web"
 FILES = {
     "/": "index.html",
     "/index.html": "index.html",
     "/app.js": "app.js",
+    "/spectrum.js": "spectrum.js",
+    "/spectrum-worker.js": "spectrum-worker.js",
     "/i18n.js": "i18n.js",
     "/styles.css": "styles.css",
     "/favicon.svg": "favicon.svg",
@@ -32,7 +39,65 @@ TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
 }
+
+
+def _sample_rate(path: Path) -> int:
+    cmd = [
+        str(ffprobe_path()),
+        "-v",
+        "error",
+        "-select_streams",
+        "a:0",
+        "-show_entries",
+        "stream=sample_rate",
+        "-of",
+        "default=nw=1:nk=1",
+        str(path),
+    ]
+    try:
+        completed = subprocess.run(cmd, check=False, capture_output=True, text=True, env=utf8_env(), timeout=15)
+        rate = int((completed.stdout or "0").strip() or "0")
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return 0
+    return rate if 8000 <= rate <= 384000 else 0
+
+
+_RATES: dict[tuple[str, int], int] = {}
+
+
+def _cached_rate(path: Path) -> int:
+    key = (str(path), path.stat().st_mtime_ns)
+    if key not in _RATES:
+        _RATES[key] = _sample_rate(path)
+    return _RATES[key]
+
+
+def _byte_span(header: str | None, total: int) -> tuple[int, int] | None:
+    if not header:
+        return None
+    if total <= 0:
+        raise ValueError(header)
+    text = header.strip()
+    if not text.lower().startswith("bytes="):
+        raise ValueError(header)
+    piece = text.split("=", 1)[1].split(",", 1)[0].strip()
+    if "-" not in piece:
+        raise ValueError(header)
+    start_text, end_text = piece.split("-", 1)
+    if start_text == "":
+        suffix = int(end_text)
+        if suffix <= 0:
+            raise ValueError(header)
+        return max(0, total - suffix), total - 1
+    start = int(start_text)
+    end = int(end_text) if end_text else total - 1
+    if start < 0 or start >= total or end < start:
+        raise ValueError(header)
+    return start, min(end, total - 1)
 
 
 class KedrServer(ThreadingHTTPServer):
@@ -55,6 +120,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             self._json(200, health())
             return
+        if path == "/api/artwork":
+            self._artwork()
+            return
         if path.startswith("/api/jobs/"):
             self._job_get(path)
             return
@@ -68,14 +136,40 @@ class Handler(BaseHTTPRequestHandler):
                 disc = probe(str(payload.get("path", "")))
                 self._json(200, describe(disc))
                 return
+            if path == "/api/open":
+                self._json(200, _open(payload))
+                return
             if path == "/api/convert":
-                job = launch(
-                    self.server.store,
+                job = launch(self.server.store, **_convert_kwargs(payload))
+                self._json(200, job.snapshot())
+                return
+            if path == "/api/check":
+                self._json(200, dry_run(
                     str(payload.get("path", "")),
                     str(payload.get("output_dir", "")),
                     _settings(payload),
                     str(payload.get("mode") or "stereo"),
                     _tracks(payload.get("tracks")),
+                ))
+                return
+            if path == "/api/batch":
+                job = launch_batch(self.server.store, **_batch_kwargs(payload))
+                self._json(200, job.snapshot())
+                return
+            if path == "/api/preview":
+                numbers = _tracks(payload.get("tracks")) or []
+                if len(numbers) != 1:
+                    raise KedrError("Для фрагмента выберите одну дорожку.")
+                job = launch_preview(
+                    self.server.store,
+                    str(payload.get("path", "")),
+                    str(payload.get("output_dir", "")),
+                    _settings(payload),
+                    str(payload.get("mode") or "stereo"),
+                    numbers[0],
+                    cover=str(payload.get("cover") or ""),
+                    tags=_tags(payload.get("tags")),
+                    musicbrainz=bool(payload.get("musicbrainz")),
                 )
                 self._json(200, job.snapshot())
                 return
@@ -86,15 +180,9 @@ class Handler(BaseHTTPRequestHandler):
                 reveal(str(payload.get("path", "")))
                 self._json(200, {"ok": True})
                 return
-            if path.startswith("/api/jobs/") and path.endswith("/cancel"):
-                job_id = path.removeprefix("/api/jobs/").removesuffix("/cancel").strip("/")
-                job = self.server.store.get(job_id)
-                if job is None:
-                    self._json(404, {"error": "Задача не найдена."})
+            if path.startswith("/api/jobs/"):
+                if self._job_post(path, payload):
                     return
-                job.cancel()
-                self._json(200, job.snapshot())
-                return
         except KedrError as exc:
             self._json(400, {"error": str(exc)})
             return
@@ -105,7 +193,39 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(404, {"error": "Нет такого запроса."})
 
+    def _job_post(self, path: str, payload: dict) -> bool:
+        action = ""
+        for name in ("cancel", "pause", "resume", "skip-album", "skip", "move"):
+            if path.endswith(f"/{name}"):
+                action = name
+                break
+        if not action:
+            return False
+        job_id = path.removeprefix("/api/jobs/")[: -(len(action) + 1)].strip("/")
+        job = self.server.store.get(job_id)
+        if job is None:
+            self._json(404, {"error": "Задача не найдена."})
+            return True
+        if action == "cancel":
+            job.cancel()
+        elif action == "pause":
+            job.set_paused(True)
+        elif action == "resume":
+            job.set_paused(False)
+        elif action == "skip":
+            job.request_skip(int(payload.get("number")))
+        elif action == "skip-album":
+            job.request_skip_album(int(payload.get("index")))
+        else:
+            job.move(int(payload.get("number")), int(payload.get("direction")))
+        self._json(200, job.snapshot())
+        return True
+
     def _job_get(self, path: str) -> None:
+        parts = [part for part in path.removeprefix("/api/jobs/").split("/") if part]
+        if len(parts) == 4 and parts[1] == "audio":
+            self._audio(parts[0], parts[2], parts[3])
+            return
         events = path.endswith("/events")
         job_id = path.removeprefix("/api/jobs/")
         if events:
@@ -139,6 +259,86 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(0.3)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
+
+    def _artwork(self) -> None:
+        query = parse_qs(urlparse(self.path).query)
+        file = allowed((query.get("path") or [""])[0])
+        if file is None:
+            self._json(404, {"error": "Нет обложки."})
+            return
+        self._bytes(file.read_bytes(), TYPES.get(file.suffix.lower(), "application/octet-stream"))
+
+    def _audio(self, job_id: str, album: str, number: str) -> None:
+        job = self.server.store.get(job_id)
+        file = None
+        if job is not None:
+            try:
+                file = job.spectrum_file(int(album), int(number))
+            except ValueError:
+                file = None
+        if file is None:
+            self._json(404, {"error": "Спектра ещё нет."})
+            return
+        kind = {
+            ".flac": "audio/flac",
+            ".mp3": "audio/mpeg",
+            ".opus": "audio/ogg",
+            ".m4a": "audio/mp4",
+            ".aac": "audio/aac",
+            ".wav": "audio/wav",
+        }
+        self._send_file(
+            file,
+            kind.get(file.suffix.lower(), "application/octet-stream"),
+            {"X-Sample-Rate": str(_cached_rate(file))},
+        )
+
+    def _send_file(self, path: Path, content_type: str, headers: dict | None = None) -> None:
+        size = path.stat().st_size
+        try:
+            span = _byte_span(self.headers.get("Range"), size)
+        except ValueError:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Accept-Ranges", "bytes")
+            self.end_headers()
+            return
+        start, end = (0, max(0, size - 1)) if span is None else span
+        length = 0 if size == 0 else end - start + 1
+        self.send_response(200 if span is None else 206)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        if span is not None and size:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        if size == 0:
+            return
+        try:
+            with path.open("rb") as handle:
+                handle.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = handle.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
+    def _bytes(self, data: bytes, content_type: str, headers: dict | None = None) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
 
     def _file(self, name: str) -> None:
         path = WEB / name
@@ -195,6 +395,9 @@ def health() -> dict:
         "hint": hint,
         "soxr": ffmpeg_has_soxr() if ffmpeg else False,
         "mp3": ffmpeg_has_lame() if ffmpeg else False,
+        "opus": ffmpeg_has_opus() if ffmpeg else False,
+        "aac": ffmpeg_has_aac() if ffmpeg else False,
+        "profiles": grouped(),
         "ffmpeg": {
             "ok": ffmpeg is not None,
             "path": str(ffmpeg) if ffmpeg else "",
@@ -205,10 +408,51 @@ def health() -> dict:
     }
 
 
+def _open(payload: dict) -> dict:
+    raw = str(payload.get("path") or "")
+    path = Path(raw.strip()).expanduser()
+    if path.is_dir():
+        return estimate_shelf(raw, _settings(payload), str(payload.get("output_dir") or ""))
+    disc = probe(raw)
+    return {"mode": "disc", "disc": describe(disc)}
+
+
+def _batch_kwargs(payload: dict) -> dict:
+    body = _convert_kwargs(payload)
+    body.pop("mode", None)
+    body.pop("track_numbers", None)
+    return body
+
+
+def _convert_kwargs(payload: dict) -> dict:
+    return {
+        "source": str(payload.get("path", "")),
+        "output_dir": str(payload.get("output_dir", "")),
+        "settings": _settings(payload),
+        "mode": str(payload.get("mode") or "stereo"),
+        "track_numbers": _tracks(payload.get("tracks")),
+        "cover": str(payload.get("cover") or ""),
+        "tags": _tags(payload.get("tags")),
+        "musicbrainz": bool(payload.get("musicbrainz")),
+        "profile": str(payload.get("profile") or ""),
+    }
+
+
+def _tags(value) -> dict | None:
+    if not isinstance(value, dict):
+        return None
+    tags = {}
+    if "artist" in value:
+        tags["artist"] = str(value.get("artist") or "")
+    if "album" in value:
+        tags["album"] = str(value.get("album") or "")
+    return tags or None
+
+
 def _settings(payload: dict) -> EncodeSettings:
     fmt = str(payload.get("format") or "flac")
-    if fmt not in ("flac", "mp3"):
-        raise KedrError("Формат: FLAC или MP3.")
+    if fmt not in ("flac", "mp3", "opus", "aac"):
+        raise KedrError("Формат: FLAC, MP3, Opus или AAC.")
     rate = payload.get("rate")
     lowpass = payload.get("lowpass")
     if rate is None:

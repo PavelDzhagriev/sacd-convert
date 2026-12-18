@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from kedr.models import Cancelled, KedrError
+from kedr.models import Cancelled, KedrError, TrackSkipped
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -210,6 +210,40 @@ def ffmpeg_has_lame() -> bool:
 _LAME: bool | None = None
 
 
+def ffmpeg_has_opus() -> bool:
+    return "libopus" in _encoder_listing()
+
+
+def ffmpeg_has_aac() -> bool:
+    for line in _encoder_listing().splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "aac":
+            return True
+    return False
+
+
+_ENCODER_LISTING: str | None = None
+
+
+def _encoder_listing() -> str:
+    global _ENCODER_LISTING
+    if _ENCODER_LISTING is not None:
+        return _ENCODER_LISTING
+    try:
+        completed = subprocess.run(
+            [str(ffmpeg_path()), "-hide_banner", "-encoders"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except (OSError, subprocess.TimeoutExpired, KedrError):
+        _ENCODER_LISTING = ""
+        return ""
+    _ENCODER_LISTING = completed.stdout or ""
+    return _ENCODER_LISTING
+
+
 def ffmpeg_has_soxr() -> bool:
     global _SOXR
     if _SOXR is not None:
@@ -314,6 +348,7 @@ def run_piped(
     stop,
     slot: ProcSlot,
     cwd: Path | None = None,
+    halt=None,
 ) -> tuple[int, list[str]]:
     popen_kwargs: dict = {}
     if os.name == "nt":
@@ -337,11 +372,18 @@ def run_piped(
     kept: list[str] = []
     assert proc.stdout is not None
     reader = _OutputText()
+
+    def skipped() -> bool:
+        return bool(halt and halt())
+
     try:
         while True:
             if stop.is_set():
                 kill_group(proc)
                 raise Cancelled()
+            if skipped():
+                kill_group(proc)
+                raise TrackSkipped()
             chunk = proc.stdout.read(512)
             if not chunk:
                 break
@@ -366,4 +408,6 @@ def run_piped(
     if stop.is_set():
         kill_group(proc)
         raise Cancelled()
+    if skipped():
+        raise TrackSkipped()
     return code, kept

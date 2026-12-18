@@ -13,11 +13,11 @@
     <header class="top">
       <div class="brand">
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="#2a2118"/>
-          <path fill="#e39a4b" d="M16 5 20.2 12.2H11.8L16 5Z"/>
-          <path fill="#e8b56d" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
-          <path fill="#f0d3a4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
-          <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#c4844a"/>
+          <rect width="32" height="32" rx="8" fill="#221f1c"/>
+          <path fill="#e0a15a" d="M16 5 20.2 12.2H11.8L16 5Z"/>
+          <path fill="#e8bc7a" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
+          <path fill="#f3e6d4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
+          <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#a56b32"/>
         </svg>
         <div>
           <p class="eyebrow" data-i18n="eyebrow">Утилита для macOS</p>
@@ -32,8 +32,9 @@
     <div class="workspace">
       <section class="panel library" aria-labelledby="tracks-title">
         <div class="source-row">
-          <input id="iso-path" type="text" spellcheck="false" placeholder="SACD ISO или DSF" aria-label="Путь к файлу" autocomplete="off" data-i18n-placeholder="isoPlaceholder" data-i18n-aria="filePath">
+          <input id="iso-path" class="path" type="text" spellcheck="false" placeholder="SACD ISO или DSF" aria-label="Путь к файлу" autocomplete="off" data-i18n-placeholder="isoPlaceholder" data-i18n-aria="filePath">
           <button id="pick-file" class="ghost" type="button" data-i18n="pickFile">Файл</button>
+          <button id="pick-shelf" class="ghost" type="button" data-i18n="pickShelf">Полка</button>
           <button id="read-disc" class="primary" type="button" data-i18n="readDisc">Прочитать</button>
         </div>
         <div id="disc" class="disc empty">
@@ -45,8 +46,9 @@
         <div class="panel-head split">
           <div>
             <h2 id="tracks-title" data-i18n="tracksTitle">Дорожки</h2>
-            <p id="tracks-meta">Появятся после чтения диска.</p>
-          </div>
+          <p id="tracks-meta">Появятся после чтения диска.</p>
+          <p id="queue-hint" class="hint" hidden data-i18n="queueHint">Порядок строк — порядок очереди.</p>
+        </div>
           <label id="select-all-wrap" class="check-all" hidden>
             <input id="select-all" type="checkbox" checked>
             <span data-i18n="selectAll">Все</span>
@@ -74,6 +76,19 @@
           </div>
           <div id="locale" class="segment locale" role="group" aria-label="Язык"></div>
         </div>
+        <button id="settings-toggle" class="settings-toggle" type="button" hidden>
+          <strong id="settings-line"></strong>
+          <span id="settings-fold-label"></span>
+        </button>
+        <fieldset>
+          <legend data-i18n="listen">Куда слушать</legend>
+          <div id="listen" class="segment" role="group"></div>
+          <p class="hint" data-i18n="listenHint">Профиль подставляет формат. Ниже его можно поправить.</p>
+        </fieldset>
+        <fieldset id="variant-block" hidden>
+          <legend data-i18n="variant">Вариант</legend>
+          <div id="variant" class="segment" role="group"></div>
+        </fieldset>
         <fieldset>
           <legend data-i18n="format">Формат</legend>
           <div id="format" class="segment" role="group"></div>
@@ -99,23 +114,74 @@
           <span><span data-i18n="compression">Сжатие FLAC</span> <strong id="compression-label">8</strong></span>
           <input id="compression" type="range" min="0" max="8" step="1" value="8">
         </label>
-        <label class="field">
+        <label class="field" id="out-field">
           <span data-i18n="saveTo">Куда сохранить</span>
           <div class="source-row">
-            <input id="out-path" type="text" spellcheck="false" placeholder="/Users/pavel/Music" aria-label="Папка для альбомов" autocomplete="off" data-i18n-aria="folderPath">
+            <input id="out-path" class="path" type="text" spellcheck="false" placeholder="Выберите папку" aria-label="Папка для альбомов" autocomplete="off" data-i18n-placeholder="outPlaceholder" data-i18n-aria="folderPath">
             <button id="pick-folder" class="ghost" type="button" data-i18n="pickFolder">Папка</button>
           </div>
         </label>
+        <label class="field">
+          <span data-i18n="tagArtist">Исполнитель</span>
+          <input id="tag-artist" type="text" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="field">
+          <span data-i18n="tagAlbum">Альбом</span>
+          <input id="tag-album" type="text" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="field">
+          <span data-i18n="cover">Обложка</span>
+          <div class="source-row">
+            <input id="cover-path" class="path" type="text" spellcheck="false" placeholder="cover.jpg" autocomplete="off" data-i18n-placeholder="coverPlaceholder" data-i18n-aria="coverPath">
+            <button id="pick-cover" class="ghost" type="button" data-i18n="pickCover">Обложка</button>
+          </div>
+        </label>
+        <label class="check-all musicbrainz">
+          <input id="musicbrainz" type="checkbox">
+          <span data-i18n="musicbrainz">Дополнить пустые теги из MusicBrainz</span>
+        </label>
+        <p id="musicbrainz-hint" class="hint" hidden data-i18n="musicbrainzHint">Файлы не отправляются. Запрос в MusicBrainz уходит только с включённой галочкой.</p>
         <p id="preview" class="preview"></p>
         <p id="estimate" class="hint"></p>
         </div>
         <div class="actions">
-          <button id="convert" class="primary wide" type="button" disabled>Преобразовать в FLAC</button>
+          <p id="save-warn" class="convert-why" hidden></p>
+          <p id="convert-why" class="convert-why" hidden></p>
+          <button id="open-result" class="primary wide" type="button" hidden data-i18n="reveal">Открыть папку</button>
+          <button id="check" class="ghost" type="button" disabled data-i18n="check">Проверить и оценить</button>
+          <button id="pause" class="ghost" type="button" hidden data-i18n="pause">Пауза</button>
           <button id="cancel" class="ghost" type="button" hidden data-i18n="cancel">Остановить</button>
+          <button id="convert" class="primary wide" type="button" disabled>Преобразовать в FLAC</button>
         </div>
       </section>
     </div>
+    <footer id="player" class="player" hidden>
+      <p id="player-title" class="player-title"></p>
+      <div class="player-center">
+        <div class="player-controls">
+          <button id="player-prev" type="button" data-i18n-aria="previous">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2.2h1.8v11.6H3zM13.2 2.4 5.6 8l7.6 5.6z"/></svg>
+          </button>
+          <button id="player-toggle" type="button" data-i18n-aria="play">
+            <svg id="player-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.2 2.2v11.6L13.6 8z"/></svg>
+          </button>
+          <button id="player-next" type="button" data-i18n-aria="next">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.2 2.2H13v11.6h-1.8zM2.8 2.4 10.4 8 2.8 13.6z"/></svg>
+          </button>
+        </div>
+        <div class="player-time">
+          <span id="player-now">0:00</span>
+          <input id="player-seek" type="range" min="0" max="1000" value="0" data-i18n-aria="position">
+          <span id="player-end">0:00</span>
+        </div>
+      </div>
+      <label class="player-volume">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 6.2h2.2L8 3.4v9.2L4.2 9.8H2zM10.2 5.4a3 3 0 0 1 0 5.2V9.2a1.6 1.6 0 0 0 0-2.4z"/></svg>
+        <input id="player-volume" type="range" min="0" max="100" value="100" data-i18n-aria="volume">
+      </label>
+    </footer>
   </div>
+  <script src="/spectrum.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

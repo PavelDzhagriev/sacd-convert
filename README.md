@@ -1,6 +1,6 @@
-# Kedr — SACD ISO and DSF to FLAC or MP3
+# Kedr — SACD ISO and DSF to FLAC, MP3, Opus, or AAC
 
-Kedr converts a Super Audio CD image to PCM: SACD ISO (DSD ISO) and DSF to FLAC or MP3.
+Kedr converts a Super Audio CD image to PCM: SACD ISO (DSD ISO) and DSF to FLAC, MP3, Opus, or AAC.
 
 ![Kedr, SACD ISO to FLAC](docs/window.png)
 
@@ -58,9 +58,9 @@ python3 -m kedr serve --open
 
 1. Choose a file, or paste a path to an `.iso` or `.dsf`.
 2. Read. The artist, album, and tracks appear. If the disc has stereo and 5.1, pick the area.
-3. Choose FLAC or MP3.
+3. Choose where you will listen. Hi-Fi writes FLAC, a phone writes Opus or AAC, and the archive keeps a high rate. The numbers below the profile can still be changed.
 4. Choose a folder. Inside it, Kedr creates `Artist — Album`.
-5. Convert to FLAC, or convert to MP3.
+5. Convert. A finished track can be played from the bar at the bottom of the window, and its spectrum opens beside the track.
 
 FLAC defaults: 176.4 kHz, 24-bit, 40 kHz lowpass, compression 8. The lowpass removes the ultrasonic noise of DSD. 352.8 kHz skips the extra downsampling, and the files are much larger.
 
@@ -91,10 +91,20 @@ python3 -m unittest discover -s tests
 
 The tests convert a synthetic 440 Hz tone to FLAC and MP3. A full SACD ISO is not in the repository. Those files are someone else's recordings.
 
+## Privacy
+
+The audio stays on the machine. Kedr asks MusicBrainz only when that option is turned on. The request sends the album and artist names, so an empty year, genre, or label can be filled in. The answer is cached. Files are not uploaded.
+
+## Covers
+
+A JPEG or PNG you choose is embedded in FLAC, MP3, and AAC. Without one, Kedr looks for `cover.jpg` next to the disc, and, when MusicBrainz is on, for art from the Cover Art Archive. Opus in the current ffmpeg does not accept an embedded picture. The audio is still written in full.
+
+A 30-second preview is a separate file, `01 Title.preview.flac`. It carries the same tags and cover, and its comment starts with `Kedr preview`.
+
 ## Limits
 
 - The result is PCM. Bit-perfect DSD stays a DSF file.
 - Kedr reads a complete Super Audio CD image.
 - MP3 is mono or stereo, at 44.1 or 48 kHz. 5.1 stays FLAC.
 - Many players play only stereo FLAC.
-- There is no signed bundle with Electron inside. On a Mac, `scripts/install-macos.sh` installs Electron into the project folder and launches it from the shortcut. On Windows, `scripts/install-windows.ps1` does the same.
+- The macOS download is a disk image for Apple Silicon. The Windows download is an installer for 64-bit Windows 10 and 11. Neither file is notarized or signed. From a checkout, `scripts/install-macos.sh` and `scripts/install-windows.ps1` still build a local shortcut.

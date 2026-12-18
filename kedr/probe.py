@@ -6,9 +6,11 @@ from pathlib import Path
 
 import threading
 
+from kedr.artwork import allow
 from kedr.models import Area, Disc, KedrError, Track
 from kedr.naming import album_dirname
 from kedr.parse import parse_sacd_print
+from kedr.tags import local_cover
 from kedr.tools import ProcSlot, ffprobe_path, run_piped, sacd_extract_path, utf8_env
 
 
@@ -17,6 +19,8 @@ def describe(disc: Disc) -> dict:
     for raw, area in zip(payload["areas"], disc.areas):
         raw["dirname"] = album_dirname(disc, area)
     payload["suggested_output"] = str(Path(disc.source).resolve().parent)
+    found = local_cover(Path(disc.source))
+    payload["cover"] = allow(found) if found else ""
     return payload
 
 

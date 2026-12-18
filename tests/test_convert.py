@@ -11,7 +11,7 @@ from unittest.mock import patch
 from kedr.models import Area, Disc, EncodeSettings, KedrError, Track
 from kedr.pipeline import _fit_lowpass, _interesting_error, _relax_dsf_layout, build_ffmpeg_cmd, convert
 from kedr.probe import probe
-from kedr.server import KedrServer
+from kedr.server import KedrServer, _byte_span
 from kedr.jobs import JobStore
 from kedr.tools import find_tool, ffprobe_path
 from tests.dsfutil import write_tone_dsf
@@ -242,6 +242,16 @@ def _probe(path: Path) -> dict:
         text=True,
     )
     return json.loads(completed.stdout)
+
+
+class RangeTests(unittest.TestCase):
+    def test_byte_span(self) -> None:
+        self.assertIsNone(_byte_span(None, 10))
+        self.assertEqual(_byte_span("bytes=0-4", 10), (0, 4))
+        self.assertEqual(_byte_span("bytes=8-", 10), (8, 9))
+        self.assertEqual(_byte_span("bytes=-3", 10), (7, 9))
+        with self.assertRaises(ValueError):
+            _byte_span("bytes=12-", 10)
 
 
 def _magnitude(path: Path, frequency: float) -> float:

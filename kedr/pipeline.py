@@ -8,15 +8,30 @@ import uuid
 from dataclasses import replace
 from pathlib import Path
 
-from kedr.models import Area, Cancelled, Disc, EncodeSettings, KedrError, Track
-from kedr.naming import album_dirname, track_filename
+from kedr.check import verify_output
+from kedr.lookup import fetch_cover, lookup_release
+from kedr.measure import publish
+from kedr.models import Area, Cancelled, Disc, EncodeSettings, KedrError, Track, TrackSkipped
+from kedr.naming import album_dirname, preview_filename, track_filename
+from kedr.preview import plan_slices
 from kedr.probe import probe, resolve_source
-from kedr.tools import ProcSlot, ffmpeg_has_lame, ffmpeg_has_soxr, ffmpeg_path, run_piped, sacd_extract_path
+from kedr.tags import local_cover, metadata_for
+from kedr.tools import (
+    ProcSlot,
+    ffmpeg_has_aac,
+    ffmpeg_has_lame,
+    ffmpeg_has_opus,
+    ffmpeg_has_soxr,
+    ffmpeg_path,
+    run_piped,
+    sacd_extract_path,
+)
 
 _COMPLETED = re.compile(r"Completed:\s*(\d+)%")
 _TOTAL = re.compile(r"Total:\s*(\d+)%")
 _OUT_TIME = re.compile(r"out_time=(\d+):(\d+):(\d+(?:\.\d+)?)")
 _FILE_NUMBER = re.compile(r"^(\d{2,3})\b")
+_SILENCE_END = re.compile(r"silence_end:\s*([0-9.]+)")
 
 
 class Reporter:
@@ -26,10 +41,41 @@ class Reporter:
     def extract_percent(self, value: float) -> None:
         return None
 
-    def track(self, number: int, status: str, percent: float | None = None, path: str | None = None) -> None:
+    def track(
+        self,
+        number: int,
+        status: str,
+        percent: float | None = None,
+        path: str | None = None,
+        error: str | None = None,
+    ) -> None:
         return None
 
     def should_stop(self) -> bool:
+        return False
+
+    def wait_turn(self) -> None:
+        return None
+
+    def should_skip(self, number: int) -> bool:
+        return False
+
+    def next_track(self, waiting: list[Track]) -> Track | None:
+        return waiting[0] if waiting else None
+
+    def begin_track(self, number: int) -> None:
+        return None
+
+    def end_track(self) -> None:
+        return None
+
+    def bind_log(self, folder: Path, profile: str = "") -> None:
+        return None
+
+    def attach_spectrum(self, readings: list) -> None:
+        return None
+
+    def skipping_current(self) -> bool:
         return False
 
 
@@ -42,47 +88,213 @@ def convert(
     reporter: Reporter | None = None,
     stop: threading.Event | None = None,
     slot: ProcSlot | None = None,
+    *,
+    cover: str = "",
+    tags: dict | None = None,
+    musicbrainz: bool = False,
+    profile: str = "",
 ) -> tuple[Path, list[Path]]:
-    settings.validate()
     report = reporter or Reporter()
     stop = stop or threading.Event()
     slot = slot or ProcSlot()
-    disc = probe(source, stop, slot)
-    if disc.kind == "iso":
-        area = disc.area(mode)
-    else:
-        area = disc.areas[0]
-    chosen = _select_tracks(area, track_numbers)
+    disc, area, chosen, album_dir, extra, picture = _prepare(
+        source, output_dir, settings, mode, track_numbers, stop, slot, cover, musicbrainz
+    )
+    return _convert_ready(
+        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile
+    )
+
+
+def convert_loaded(
+    disc: Disc,
+    output_dir: str,
+    settings: EncodeSettings,
+    reporter: Reporter | None = None,
+    stop: threading.Event | None = None,
+    slot: ProcSlot | None = None,
+    *,
+    cover: str = "",
+    tags: dict | None = None,
+    musicbrainz: bool = False,
+    profile: str = "",
+) -> tuple[Path, list[Path]]:
+    report = reporter or Reporter()
+    stop = stop or threading.Event()
+    slot = slot or ProcSlot()
+    settings.validate()
+    area = _preferred_area(disc)
+    chosen = list(area.tracks)
     if not chosen:
         raise KedrError("Не выбрано ни одной дорожки.")
-    if settings.format == "mp3" and area.channels > 2:
-        raise KedrError("MP3 хранит только моно и стерео. Для многоканальной зоны выберите FLAC.")
-
-    destination_root = _output_dir(output_dir)
-    album_dir = destination_root / album_dirname(disc, area)
+    if settings.lossy and area.channels > 2:
+        raise KedrError("MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.")
+    album_dir = _output_dir(output_dir) / album_dirname(disc, area)
     album_dir.mkdir(parents=True, exist_ok=True)
+    extra: dict = {}
+    if musicbrainz:
+        extra = lookup_release(disc.artist, disc.title)
+    picture = _resolve_cover(disc, cover, str(extra.get("mbid") or "") if musicbrainz else "")
+    return _convert_ready(
+        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile
+    )
+
+
+def _preferred_area(disc: Disc) -> Area:
+    if disc.kind != "iso":
+        return disc.areas[0]
+    for area in disc.areas:
+        if area.mode == "stereo":
+            return area
+    return disc.areas[0]
+
+
+def _convert_ready(
+    disc: Disc,
+    area: Area,
+    chosen: list[Track],
+    album_dir: Path,
+    extra: dict,
+    picture: Path | None,
+    settings: EncodeSettings,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+    tags: dict | None,
+    profile: str,
+) -> tuple[Path, list[Path]]:
+    report.bind_log(album_dir, profile)
     for track in chosen:
         report.track(track.number, "pending", 0)
 
+    destination_root = album_dir.parent
     work = destination_root / f".kedr-work-{uuid.uuid4().hex[:8]}"
     work.mkdir(parents=True)
     written: list[Path] = []
+    failures: list[str] = []
     try:
         sources = _materialize(disc, area, chosen, work, report, stop, slot)
         report.phase("encode", f"Пишу {settings.label}")
-        for track in chosen:
+        waiting = list(chosen)
+        while waiting:
+            report.wait_turn()
             if stop.is_set():
                 raise Cancelled()
-            src = sources[track.number]
+            for track in [item for item in waiting if report.should_skip(item.number)]:
+                waiting.remove(track)
+                report.track(track.number, "skipped", 0)
+            track = report.next_track(waiting)
+            if track is None:
+                break
+            waiting.remove(track)
+            if report.should_skip(track.number):
+                report.track(track.number, "skipped", 0)
+                continue
             target = album_dir / track_filename(track.number, track.title, settings.suffix)
+            report.begin_track(track.number)
             report.track(track.number, "encoding", 0)
-            _encode(src, target, disc, area, track, settings, report, stop, slot)
+            try:
+                _encode(
+                    sources[track.number],
+                    target,
+                    disc,
+                    area,
+                    track,
+                    settings,
+                    report,
+                    stop,
+                    slot,
+                    cover=picture,
+                    extra=extra,
+                    tags=tags,
+                )
+            except TrackSkipped:
+                target.unlink(missing_ok=True)
+                report.track(track.number, "skipped", 0)
+                continue
+            except KedrError as exc:
+                target.unlink(missing_ok=True)
+                failures.append(str(exc))
+                report.track(track.number, "error", 0, error=str(exc))
+                continue
+            finally:
+                report.end_track()
+            problem = verify_output(target, settings, track.duration_seconds)
+            if problem:
+                failures.append(f"Дорожка {track.number}: {problem}")
+                report.track(track.number, "error", 100, str(target), error=problem)
+                continue
             written.append(target)
             report.track(track.number, "done", 100, str(target))
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if not written and failures:
+        raise KedrError(failures[-1])
+    if written and not stop.is_set():
+        report.phase("measure", "Считаю громкость")
+        report.attach_spectrum(publish(album_dir, written, settings, stop, slot))
     report.phase("done", "Готово")
     return album_dir, written
+
+
+def preview(
+    source: str,
+    output_dir: str,
+    settings: EncodeSettings,
+    mode: str = "stereo",
+    track_number: int = 1,
+    reporter: Reporter | None = None,
+    stop: threading.Event | None = None,
+    slot: ProcSlot | None = None,
+    *,
+    cover: str = "",
+    tags: dict | None = None,
+    musicbrainz: bool = False,
+) -> tuple[Path, list[Path]]:
+    report = reporter or Reporter()
+    stop = stop or threading.Event()
+    slot = slot or ProcSlot()
+    disc, area, chosen, album_dir, extra, picture = _prepare(
+        source, output_dir, settings, mode, [track_number], stop, slot, cover, musicbrainz
+    )
+    track = chosen[0]
+    report.track(track.number, "pending", 0)
+    work = album_dir.parent / f".kedr-work-{uuid.uuid4().hex[:8]}"
+    work.mkdir(parents=True)
+    try:
+        sources = _materialize(disc, area, chosen, work, report, stop, slot)
+        src = sources[track.number]
+        if src.suffix.lower() == ".dsf":
+            _relax_dsf_layout(src)
+        slices = plan_slices(track.duration_seconds or 0, lambda target: _silence_near(src, target, stop, slot))
+        if not slices:
+            raise KedrError("В дорожке нечего нарезать.")
+        target = album_dir / preview_filename(track.number, track.title, settings.suffix)
+        report.phase("encode", f"Пишу фрагмент {settings.label}")
+        report.track(track.number, "encoding", 0)
+        _encode_slices(
+            src,
+            target,
+            disc,
+            area,
+            track,
+            settings,
+            slices,
+            report,
+            stop,
+            slot,
+            cover=picture,
+            extra=extra,
+            tags=tags,
+        )
+        span = sum(length for _start, length in slices)
+        problem = verify_output(target, settings, span)
+        if problem:
+            raise KedrError(problem)
+        report.track(track.number, "done", 100, str(target))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    report.phase("done", "Готово")
+    return album_dir, [target]
 
 
 def build_ffmpeg_cmd(
@@ -92,7 +304,25 @@ def build_ffmpeg_cmd(
     metadata: dict[str, str],
     *,
     use_soxr: bool = True,
+    cover: Path | None = None,
 ) -> list[str]:
+    cmd = [str(ffmpeg_path()), "-y", "-hide_banner", "-i", str(src)]
+    if cover is not None:
+        cmd.extend(["-i", str(cover)])
+    cmd.extend(["-map", "0:a:0"])
+    if cover is not None:
+        cmd.extend(["-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"])
+    cmd.extend(["-af", _audio_filters(settings, use_soxr)])
+    cmd.extend(_codec_args(settings))
+    cmd.extend(["-map_metadata", "-1"])
+    for key, value in metadata.items():
+        if value:
+            cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])
+    cmd.extend(["-progress", "pipe:1", "-nostats", str(dst)])
+    return cmd
+
+
+def _audio_filters(settings: EncodeSettings, use_soxr: bool) -> str:
     filters: list[str] = []
     if settings.lowpass:
         # f64: целочисленный биквад на 352,8 кГц в ffmpeg 9 иногда отвечает EINVAL.
@@ -106,33 +336,22 @@ def build_ffmpeg_cmd(
     else:
         resample = f"aresample=osr={settings.rate}:dither_method=triangular"
     filters.append(resample)
-    cmd = [
-        str(ffmpeg_path()),
-        "-y",
-        "-hide_banner",
-        "-i",
-        str(src),
-        "-map",
-        "0:a:0",
-        "-af",
-        ",".join(filters),
-    ]
-    cmd.extend(_codec_args(settings))
-    cmd.extend(["-map_metadata", "-1"])
-    for key, value in metadata.items():
-        if value:
-            cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])
-    cmd.extend(["-progress", "pipe:1", "-nostats", str(dst)])
-    return cmd
+    return ",".join(filters)
 
 
 def _codec_args(settings: EncodeSettings) -> list[str]:
     if settings.format == "mp3":
         if not ffmpeg_has_lame():
-            raise KedrError(
-                "В ffmpeg нет кодировщика LAME. На Mac: brew reinstall ffmpeg."
-            )
+            raise KedrError("В ffmpeg нет кодировщика LAME. На Mac: brew reinstall ffmpeg.")
         return ["-c:a", "libmp3lame", "-b:a", f"{settings.bitrate}k", "-id3v2_version", "3"]
+    if settings.format == "opus":
+        if not ffmpeg_has_opus():
+            raise KedrError("В ffmpeg нет кодировщика Opus. На Mac: brew reinstall ffmpeg.")
+        return ["-c:a", "libopus", "-b:a", f"{settings.bitrate}k"]
+    if settings.format == "aac":
+        if not ffmpeg_has_aac():
+            raise KedrError("В ffmpeg нет кодировщика AAC.")
+        return ["-c:a", "aac", "-b:a", f"{settings.bitrate}k", "-movflags", "+faststart"]
     args = ["-c:a", "flac", "-compression_level", str(settings.compression)]
     if settings.bits == 24:
         args.extend(["-sample_fmt:a", "s32", "-bits_per_raw_sample:a", "24"])
@@ -154,13 +373,132 @@ def _output_dir(raw: str) -> Path:
 def _select_tracks(area: Area, numbers: list[int] | None) -> list[Track]:
     if not numbers:
         return list(area.tracks)
-    wanted = set(numbers)
-    chosen = [track for track in area.tracks if track.number in wanted]
-    missing = wanted - {track.number for track in chosen}
+    by_number = {track.number: track for track in area.tracks}
+    missing = [number for number in numbers if number not in by_number]
     if missing:
-        listed = ", ".join(str(number) for number in sorted(missing))
+        listed = ", ".join(str(number) for number in sorted(set(missing)))
         raise KedrError(f"На диске нет дорожек: {listed}.")
+    chosen: list[Track] = []
+    seen: set[int] = set()
+    for number in numbers:
+        if number in seen:
+            continue
+        seen.add(number)
+        chosen.append(by_number[number])
     return chosen
+
+
+def _prepare(
+    source: str,
+    output_dir: str,
+    settings: EncodeSettings,
+    mode: str,
+    track_numbers: list[int] | None,
+    stop: threading.Event,
+    slot: ProcSlot,
+    cover: str,
+    musicbrainz: bool,
+) -> tuple[Disc, Area, list[Track], Path, dict, Path | None]:
+    settings.validate()
+    disc = probe(source, stop, slot)
+    area = disc.area(mode) if disc.kind == "iso" else disc.areas[0]
+    chosen = _select_tracks(area, track_numbers)
+    if not chosen:
+        raise KedrError("Не выбрано ни одной дорожки.")
+    if settings.lossy and area.channels > 2:
+        raise KedrError("MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.")
+    album_dir = _output_dir(output_dir) / album_dirname(disc, area)
+    album_dir.mkdir(parents=True, exist_ok=True)
+    extra: dict = {}
+    if musicbrainz:
+        extra = lookup_release(disc.artist, disc.title)
+    picture = _resolve_cover(disc, cover, str(extra.get("mbid") or "") if musicbrainz else "")
+    return disc, area, chosen, album_dir, extra, picture
+
+
+def _resolve_cover(disc: Disc, explicit: str, mbid: str) -> Path | None:
+    if explicit.strip():
+        path = Path(explicit.strip()).expanduser().resolve()
+        if not path.is_file():
+            raise KedrError(f"Обложка не найдена: {path}")
+        if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+            raise KedrError("Обложка: JPEG или PNG.")
+        return path
+    found = local_cover(Path(disc.source))
+    if found is not None:
+        return found
+    if mbid:
+        return fetch_cover(mbid)
+    return None
+
+
+def _silence_near(src: Path, target: float, stop: threading.Event, slot: ProcSlot) -> list[float]:
+    start = max(0.0, target - 1.2)
+    cmd = [
+        str(ffmpeg_path()),
+        "-hide_banner",
+        "-ss",
+        f"{start:.3f}",
+        "-t",
+        "2.4",
+        "-i",
+        str(src),
+        "-af",
+        "silencedetect=noise=-40dB:d=0.12",
+        "-f",
+        "null",
+        "-",
+    ]
+    try:
+        _code, tail = run_piped(cmd, lambda _line: None, stop, slot)
+    except Cancelled:
+        raise
+    except KedrError:
+        return []
+    marks: list[float] = []
+    for line in tail:
+        match = _SILENCE_END.search(line)
+        if match:
+            marks.append(start + float(match.group(1)))
+    return marks
+
+
+def _slice_graph(slices: list[tuple[float, float]], settings: EncodeSettings, use_soxr: bool) -> str:
+    parts: list[str] = []
+    labels: list[str] = []
+    for index, (start, length) in enumerate(slices):
+        end = start + length
+        fade = min(0.015, length / 4)
+        parts.append(
+            f"[0:a]atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS,"
+            f"afade=t=in:d={fade:.3f},afade=t=out:st={max(0.0, length - fade):.3f}:d={fade:.3f}[s{index}]"
+        )
+        labels.append(f"[s{index}]")
+    parts.append(f"{''.join(labels)}concat=n={len(slices)}:v=0:a=1,{_audio_filters(settings, use_soxr)}[out]")
+    return ";".join(parts)
+
+
+def _preview_cmd(
+    src: Path,
+    dst: Path,
+    settings: EncodeSettings,
+    metadata: dict[str, str],
+    graph: str,
+    cover: Path | None,
+) -> list[str]:
+    cmd = [str(ffmpeg_path()), "-y", "-hide_banner", "-i", str(src)]
+    if cover is not None:
+        cmd.extend(["-i", str(cover)])
+    cmd.extend(["-filter_complex", graph, "-map", "[out]"])
+    if cover is not None:
+        cmd.extend(["-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"])
+    cmd.extend(_codec_args(settings))
+    cmd.extend(["-map_metadata", "-1"])
+    for key, value in metadata.items():
+        if value:
+            cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])
+    cmd.extend(["-progress", "pipe:1", "-nostats", str(dst)])
+    return cmd
 
 
 def _materialize(
@@ -172,6 +510,9 @@ def _materialize(
     stop: threading.Event,
     slot: ProcSlot,
 ) -> dict[int, Path]:
+    if disc.track_files:
+        report.phase("encode", "DSD-файлы уже извлечены")
+        return {number: Path(path) for number, path in disc.track_files.items()}
     if disc.kind != "iso":
         report.phase("encode", "DSD-файл уже извлечён")
         return {tracks[0].number: resolve_source(disc.source)}
@@ -229,67 +570,101 @@ def _encode(
     report: Reporter,
     stop: threading.Event,
     slot: ProcSlot,
+    *,
+    cover: Path | None = None,
+    extra: dict | None = None,
+    tags: dict | None = None,
 ) -> None:
-    metadata = {
-        "title": track.title or f"Дорожка {track.number}",
-        "artist": track.performer or disc.artist,
-        "albumartist": disc.artist,
-        "album": disc.title,
-        "track": f"{track.number}/{len(area.tracks)}",
-        "date": disc.year,
-        "genre": disc.genre,
-        "composer": track.composer,
-        "isrc": track.isrc,
-        "comment": f"{'SACD ISO' if disc.kind == 'iso' else 'DSF'} → PCM {settings.label}, Кедр",
-    }
+    metadata = metadata_for(disc, area, track, settings, extra, tags)
     if src.suffix.lower() == ".dsf":
         _relax_dsf_layout(src)
     tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, src))
-    duration = track.duration_seconds
+    _encode_with(src, dst, tuned, metadata, track.duration_seconds, track.number, report, stop, slot, cover)
 
+
+def _encode_slices(
+    src: Path,
+    dst: Path,
+    disc: Disc,
+    area: Area,
+    track: Track,
+    settings: EncodeSettings,
+    slices: list[tuple[float, float]],
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+    *,
+    cover: Path | None = None,
+    extra: dict | None = None,
+    tags: dict | None = None,
+) -> None:
+    metadata = metadata_for(disc, area, track, settings, extra, tags, preview=True)
+    tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, src))
+    span = sum(length for _start, length in slices)
+    _encode_with(src, dst, tuned, metadata, span, track.number, report, stop, slot, cover, slices=slices)
+
+
+def _encode_with(
+    src: Path,
+    dst: Path,
+    settings: EncodeSettings,
+    metadata: dict[str, str],
+    duration: float,
+    number: int,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+    cover: Path | None,
+    slices: list[tuple[float, float]] | None = None,
+) -> None:
     def on_line(line: str) -> None:
         match = _OUT_TIME.search(line)
         if not match or duration <= 0:
             return
         hours, minutes, seconds = match.groups()
         elapsed = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
-        report.track(track.number, "encoding", min(99, elapsed / duration * 100))
+        report.track(number, "encoding", min(99, elapsed / duration * 100))
 
     use_soxr = ffmpeg_has_soxr()
 
-    def attempt(soxr: bool) -> None:
+    def command(soxr: bool, with_cover: bool) -> list[str]:
+        picture = cover if with_cover else None
+        if not slices:
+            return build_ffmpeg_cmd(src, dst, settings, metadata, use_soxr=soxr, cover=picture)
+        return _preview_cmd(src, dst, settings, metadata, _slice_graph(slices, settings, soxr), picture)
+
+    def attempt(soxr: bool, with_cover: bool) -> None:
         try:
-            _run_ffmpeg(src, dst, tuned, metadata, on_line, stop, slot, soxr)
+            _run_cmd(command(soxr, with_cover), dst, on_line, stop, slot, report.skipping_current)
         except Cancelled:
             raise
-        except KedrError as exc:
-            raise KedrError(f"Дорожка {track.number}: {exc}") from exc
-
-    try:
-        attempt(use_soxr)
-    except Cancelled:
-        raise
-    except KedrError:
-        if not use_soxr:
+        except TrackSkipped:
             raise
-        dst.unlink(missing_ok=True)
-        attempt(False)
+        except KedrError as exc:
+            raise KedrError(f"Дорожка {number}: {exc}") from exc
+
+    plans: list[tuple[bool, bool]] = []
+    if use_soxr:
+        plans.append((True, cover is not None))
+    plans.append((False, cover is not None))
+    if cover is not None:
+        plans.append((False, False))
+    for index, (soxr, with_cover) in enumerate(plans):
+        try:
+            attempt(soxr, with_cover)
+            return
+        except (Cancelled, TrackSkipped):
+            raise
+        except KedrError:
+            dst.unlink(missing_ok=True)
+            if index == len(plans) - 1:
+                raise
 
 
-def _run_ffmpeg(
-    src: Path,
-    dst: Path,
-    settings: EncodeSettings,
-    metadata: dict[str, str],
-    on_line,
-    stop: threading.Event,
-    slot: ProcSlot,
-    use_soxr: bool,
-) -> None:
-    cmd = build_ffmpeg_cmd(src, dst, settings, metadata, use_soxr=use_soxr)
+def _run_cmd(cmd: list[str], dst: Path, on_line, stop: threading.Event, slot: ProcSlot, halt) -> None:
     try:
-        code, tail = run_piped(cmd, on_line, stop, slot)
-    except Cancelled:
+        code, tail = run_piped(cmd, on_line, stop, slot, halt=halt)
+    except (Cancelled, TrackSkipped):
         dst.unlink(missing_ok=True)
         raise
     if code != 0 or not dst.is_file() or dst.stat().st_size == 0:

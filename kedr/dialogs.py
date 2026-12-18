@@ -17,22 +17,31 @@ _PROMPTS = {
     "ru": {
         "file": "Выберите SACD ISO или DSF",
         "folder": "Папка для альбомов",
+        "shelf": "Папка с дисками",
+        "image": "Обложка альбома",
         "filter": "SACD и DSD",
     },
     "en": {
         "file": "Choose a SACD ISO or DSF",
         "folder": "Album folder",
+        "shelf": "Folder of discs",
+        "image": "Album cover",
         "filter": "SACD and DSD",
     },
 }
 
 
 def _script(kind: str, locale: str) -> str:
-    prompt = _PROMPTS[locale]["file" if kind == "iso" else "folder"]
-    noun = "file" if kind == "iso" else "folder"
+    prompt = _PROMPTS[locale][{"iso": "file", "folder": "folder", "image": "image", "shelf": "shelf"}[kind]]
+    if kind in {"folder", "shelf"}:
+        body = f'set picked to choose folder with prompt "{prompt}"'
+    elif kind == "image":
+        body = f'set picked to choose file with prompt "{prompt}" of type {{"public.jpeg", "public.png"}}'
+    else:
+        body = f'set picked to choose file with prompt "{prompt}"'
     return f"""
 try
-    set picked to choose {noun} with prompt "{prompt}"
+    {body}
     return POSIX path of picked
 on error
     return ""
@@ -41,7 +50,7 @@ end try
 
 
 def choose(kind: str, locale: str = "ru") -> str | None:
-    if kind not in {"iso", "folder"}:
+    if kind not in {"iso", "folder", "image", "shelf"}:
         raise KedrError("Неизвестный диалог.")
     lang = locale if locale in _PROMPTS else "en"
     if sys.platform == "darwin":
@@ -85,10 +94,12 @@ def _osascript(script: str) -> str | None:
 
 
 def _zenity(kind: str, locale: str) -> str | None:
-    title = _PROMPTS[locale]["file" if kind == "iso" else "folder"]
+    title = _PROMPTS[locale][{"iso": "file", "folder": "folder", "image": "image", "shelf": "shelf"}[kind]]
     cmd = ["zenity", "--file-selection", f"--title={title}"]
-    if kind == "folder":
+    if kind in {"folder", "shelf"}:
         cmd.append("--directory")
+    elif kind == "image":
+        cmd.extend(["--file-filter=JPEG, PNG | *.jpg *.jpeg *.png *.JPG *.JPEG *.PNG"])
     else:
         label = _PROMPTS[locale]["filter"]
         cmd.extend([f"--file-filter={label} | *.iso *.ISO *.dsf *.DSF"])
