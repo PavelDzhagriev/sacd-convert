@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://paveldzhagriev.github.io/sacd-convert/sitemap.xml
+Sitemap: https://kedr-sacd.ru/sitemap.xml
