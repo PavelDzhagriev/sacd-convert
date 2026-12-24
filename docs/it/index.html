@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kedr — convertitore da SACD a FLAC, DSF e DFF</title>
+  <meta name="description" content="Kedr converte ISO SACD, DSF e DFF in FLAC, Opus, AAC, MP3 o nel DSD originale. La finestra mostra lo spettro della traccia e un lettore. I file restano su questo computer. Licenza MIT.">
+  <link rel="canonical" href="https://kedr-sacd.ru/it/">
+  <link rel="alternate" hreflang="ru" href="https://kedr-sacd.ru/">
+  <link rel="alternate" hreflang="en" href="https://kedr-sacd.ru/en/">
+  <link rel="alternate" hreflang="de" href="https://kedr-sacd.ru/de/">
+  <link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/">
+  <link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/">
+  <link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/">
+  <link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/">
+  <link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:url" content="https://kedr-sacd.ru/it/">
+  <meta property="og:title" content="Kedr — convertitore da SACD a FLAC, DSF e DFF">
+  <meta property="og:description" content="Kedr converte ISO SACD, DSF e DFF in FLAC, Opus, AAC, MP3 o nel DSD originale. La finestra mostra lo spettro della traccia e un lettore. I file restano su questo computer. Licenza MIT.">
+  <meta property="og:image" content="https://kedr-sacd.ru/window.png?v=3">
+  <meta property="og:image:alt" content="Finestra di Kedr: album, scrittura DSF, spettro della traccia e lettore in basso">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kedr — convertitore da SACD a FLAC, DSF e DFF">
+  <meta name="twitter:description" content="Kedr converte ISO SACD, DSF e DFF in FLAC, Opus, AAC, MP3 o nel DSD originale. La finestra mostra lo spettro della traccia e un lettore. I file restano su questo computer. Licenza MIT.">
+  <meta name="twitter:image" content="https://kedr-sacd.ru/window.png?v=3">
+  <meta name="twitter:image:alt" content="Finestra di Kedr: album, scrittura DSF, spettro della traccia e lettore in basso">
+  <meta name="yandex-verification" content="897a7239f3993282" />
+  <meta name="google-site-verification" content="SQX3LcZjY5g0e_ATtOFMXVs0nUo5fDm6hn5O2OElpEY">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="../landing.css?v=13">
+</head>
+<body>
+  <p class="lang-suggest" data-lang-suggest hidden>
+    <span data-lang-suggest-text></span>
+    <a data-lang-suggest-open href="#"></a>
+    <button type="button" data-lang-suggest-stay></button>
+  </p>
+  <p class="topbar"><span data-i18n="topbar">I file restano su questo computer. Nessuna telemetria.</span> <a href="#safe" data-i18n="topbarSafe">Perché è sicuro</a></p>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="mark" href="#top">
+        <svg class="mark-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#221f1c"/>
+          <path fill="#e0a15a" d="M16 5 20.2 12.2H11.8L16 5Z"/>
+          <path fill="#e8bc7a" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
+          <path fill="#f3e6d4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
+          <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#a56b32"/>
+        </svg>
+        Кедр
+      </a>
+      <nav aria-label="Sezioni" data-i18n-aria="navAria">
+        <a href="#start" data-i18n="navStart">Avvio</a>
+        <a href="#perks" data-i18n="navPerks">Funzioni</a>
+        <a href="#safe" data-i18n="navSafe">Sicurezza</a>
+        <a href="#faq" data-i18n="navFaq">Domande</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </nav>
+      <div class="lang" data-lang>
+        <button class="lang-btn" type="button" data-lang-button aria-haspopup="listbox" aria-expanded="false" aria-label="Lingua">
+          <svg class="lang-globe" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <ellipse cx="10" cy="10" rx="3.2" ry="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M3.2 10h13.6M4.4 6.4h11.2M4.4 13.6h11.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span data-lang-current>Italiano</span>
+        </button>
+        <div class="lang-menu" data-lang-menu role="listbox" hidden>
+          <a class="lang-option" role="option" href="../" hreflang="ru" lang="ru" data-lang-option="ru">Русский</a>
+          <a class="lang-option" role="option" href="../en/" hreflang="en" lang="en" data-lang-option="en">English</a>
+          <a class="lang-option" role="option" href="../de/" hreflang="de" lang="de" data-lang-option="de">Deutsch</a>
+          <a class="lang-option" role="option" href="../fr/" hreflang="fr" lang="fr" data-lang-option="fr">Français</a>
+          <a class="lang-option" role="option" href="../es/" hreflang="es" lang="es" data-lang-option="es">Español</a>
+          <a class="lang-option" role="option" href="../pt/" hreflang="pt" lang="pt" data-lang-option="pt">Português</a>
+          <a class="lang-option" role="option" href="../it/" hreflang="it" lang="it" data-lang-option="it" aria-current="page">Italiano</a>
+        </div>
+      </div>
+      <a class="btn primary nav-cta" href="#download" data-i18n="download">Scarica</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="eyebrowHero">Convertitore Super Audio CD</p>
+        <h1><span data-i18n="heroTitle">Kedr converte</span><br><span class="hl" data-i18n="heroHighlight">il SACD in FLAC, DSF o DFF</span></h1>
+        <p class="lead" data-i18n="heroLead">Per macOS e Windows, con riga di comando. In ingresso ISO, DSF o DFF. Un profilo imposta FLAC, Opus o il DSD originale. Per ogni traccia pronta Kedr disegna uno spettro e permette di ascoltarla.</p>
+        <div class="actions" id="download">
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg" data-i18n="downloadMac">Scarica per macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="downloadWin">Scarica per Windows</a>
+        </div>
+        <p class="aside"><span data-i18n="versionAside">Versione 2.1.0. Non si apre sul Mac?</span> <a href="#faq" data-i18n="howToOpen">Come avviarlo</a></p>
+      </div>
+      <figure class="frame">
+        <img
+          src="../window.png?v=3"
+          width="1532"
+          height="1102"
+          alt="Finestra di Kedr: Countdown to Extinction, scrittura DSF, spettro di Symphony of Destruction e lettore"
+          data-i18n-alt="windowAlt">
+      </figure>
+    </section>
+
+    <section class="strip" aria-label="Formati e sistemi" data-i18n-aria="stripAria">
+      <div class="wrap strip-row">
+        <p data-i18n="stripText">Immagine o DSD in ingresso, file musicali in uscita</p>
+        <ul>
+          <li>ISO</li>
+          <li>DSF</li>
+          <li>DFF</li>
+          <li>FLAC</li>
+          <li>Opus</li>
+          <li>AAC</li>
+          <li>MP3</li>
+          <li>macOS</li>
+          <li>Windows</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap block" aria-labelledby="start">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="startEyebrow">Avvio rapido</p>
+          <h2 id="start" data-i18n="startTitle">Tre passi dall'immagine<br>alla cartella di musica</h2>
+        </div>
+        <a class="btn primary" href="#download" data-i18n="downloadBuild">Scarica la versione</a>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="num">01</span>
+          <h3 data-i18n="step1">Scarica la versione per macOS o Windows.</h3>
+        </li>
+        <li>
+          <span class="num">02</span>
+          <h3 data-i18n="step2">Apri un ISO SACD, oppure un file .dsf o .dff.</h3>
+        </li>
+        <li>
+          <span class="num">03</span>
+          <h3 data-i18n="step3">Scegli dove ascoltare e una cartella. Spettro e lettore sono già nella finestra.</h3>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap block" aria-labelledby="perks">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="perksEyebrow">Funzioni</p>
+          <h2 id="perks" data-i18n="perksTitle">Tutto ciò che serve al disco,<br><span class="hl">senza il superfluo</span></h2>
+        </div>
+      </div>
+      <p class="lead perks-lead" data-i18n="perksLead">Hi-Fi è FLAC 24/96 o 16/44,1. Telefono è Opus 320 o AAC 256. Archivio è FLAC 24/352,8. Il DSD originale si scrive in DSF o DFF, senza conversione in PCM. Il profilo si può ancora ritoccare.</p>
+      <ul class="perks">
+        <li class="featured">
+          <h3 data-i18n="perk1Title">Uno spettro per ogni traccia pronta.</h3>
+          <p data-i18n="perk1Text">L'asse è lineare, fino a metà della frequenza del file. Sotto il cursore: tempo, frequenza e livello. L'immagine non viene scritta sul disco: il calcolo gira su un secondo thread mentre si scrive la traccia successiva.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk2Title">Un lettore in fondo alla finestra.</h3>
+          <p data-i18n="perk2Text">Avvio e pausa, tracce vicine, posizione e volume. La barra resta anche se lo spettro è chiuso.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk3Title">Scaffale, coda e anteprima di 30 secondi.</h3>
+          <p data-i18n="perk3Text">Più album vanno in ordine. Una traccia si può spostare, saltare o mettere in pausa. L'anteprima si scrive in un file a parte, con gli stessi tag e il segno Kedr preview.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk4Title">Tag, copertina e volume senza riscrivere i campioni.</h3>
+          <p data-i18n="perk4Text">Un nome digitato vale più del riempimento automatico. Il ReplayGain entra nel FLAC da una sola misura. Per MP3, Opus, AAC, DSF e DFF gli stessi numeri stanno in levels.txt.</p>
+        </li>
+      </ul>
+      <div class="shots">
+        <figure class="shot">
+          <div class="frame">
+            <img
+              src="../spectrum.png"
+              width="670"
+              height="236"
+              alt="Spettro di Symphony of Destruction: musica sotto la linea dei 40 kHz, cursore a 1:42"
+              data-i18n-alt="spectrumAlt">
+          </div>
+          <figcaption class="caption" data-i18n="spectrumCaption">Symphony of Destruction, cursore a 1:42. La linea dei 40 kHz è il taglio del rumore; sotto c'è la musica. Un clic sposta il cursore.</figcaption>
+        </figure>
+        <figure class="shot player-shot">
+          <div class="frame">
+            <img
+              src="../player.png"
+              width="1038"
+              height="80"
+              alt="Lettore di Kedr: Symphony of Destruction, 1:42 di 4:03, volume e tracce vicine"
+              data-i18n-alt="playerAlt">
+          </div>
+          <figcaption class="caption" data-i18n="playerCaption">Il lettore resta aperto se si chiude lo spettro. Il volume viene ricordato.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap block hub-block" aria-labelledby="flow">
+      <p class="eyebrow" data-i18n="flowEyebrow">Percorso del file</p>
+      <h2 id="flow" data-i18n="flowTitle">Dal DSD <span class="hl">ai file</span></h2>
+      <div class="hub">
+        <p class="hub-core">DSD</p>
+        <ul>
+          <li>FLAC</li>
+          <li>DSF</li>
+          <li>DFF</li>
+          <li>Opus</li>
+        </ul>
+      </div>
+      <p class="lead center" data-i18n="flowLead">Kedr legge ISO, DSF o DFF su questo computer e scrive una cartella <span class="nowrap">«Artista — Album»</span>.</p>
+    </section>
+
+    <section class="stats" aria-label="La versione in breve" data-i18n-aria="statsAria">
+      <ul class="wrap stats-row">
+        <li>
+          <strong>DSF · DFF</strong>
+          <span data-i18n="stat1">DSD originale, senza conversione in PCM</span>
+        </li>
+        <li>
+          <strong>macOS · Windows</strong>
+          <span data-i18n="stat2">versioni pronte e riga di comando</span>
+        </li>
+        <li>
+          <strong>0</strong>
+          <span data-i18n="stat3">telemetria e account</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap block" aria-labelledby="safe">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="safeEyebrow">Perché è sicuro</p>
+          <h2 id="safe" data-i18n="safeTitle">Il disco resta<br>su questo computer</h2>
+        </div>
+      </div>
+      <ul class="safe">
+        <li>
+          <h3 data-i18n="safe1Title">Licenza MIT</h3>
+          <p data-i18n="safe1Text">Il codice sorgente è aperto. Si può installare il programma e leggerlo.</p>
+        </li>
+        <li class="featured">
+          <h3 data-i18n="safe2Title">Elaborazione locale</h3>
+          <p data-i18n="safe2Text">L'immagine e i file pronti restano sul computer. Una richiesta a MusicBrainz parte solo se la casella è spuntata: titolo dell'album e artista, non il file.</p>
+        </li>
+        <li>
+          <h3 data-i18n="safe3Title">Senza telemetria</h3>
+          <p data-i18n="safe3Text">Nessuna telemetria, nessun account e nessuna richiesta pubblicitaria.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <section class="wrap faq block" aria-labelledby="faq">
+      <div class="faq-layout">
+        <div>
+          <p class="eyebrow" data-i18n="faqEyebrow">Domande</p>
+          <h2 id="faq" data-i18n="faqTitle">Domande frequenti</h2>
+          <p class="lead" data-i18n="faqLead">Avvio sul Mac, tag, rete e la stessa operazione dal terminale.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary data-i18n="faq1q">Kedr non si avvia su macOS</summary>
+            <p data-i18n="faq1a">La versione non è notarizzata da Apple, quindi il sistema la ferma. Nel Finder fai clic destro su Kedr, scegli Apri e conferma. Serve un Mac con Apple Silicon.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq2q">Dove finiscono tag e copertina</summary>
+            <p data-i18n="faq2a">Kedr prende artista, album, titolo e numero dall'indice. Un nome digitato vale più del riempimento automatico. La copertina entra in FLAC, MP3, AAC e DSF. Nel DFF si scrivono titolo e artista. L'ffmpeg attuale non accetta un'immagine nell'Opus: l'audio viene comunque scritto per intero. L'anteprima di 30 secondi riceve gli stessi tag, e il commento dice Kedr preview.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq3q">Qualcosa esce in rete?</summary>
+            <p data-i18n="faq3a">I file non vengono inviati. Se la casella è spuntata, Kedr chiede a MusicBrainz il titolo dell'album e l'artista. La risposta viene messa in cache. Senza la casella non ci sono richieste.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq4q">Dov'è lo spettro e si può ascoltare il risultato?</summary>
+            <p data-i18n="faq4a">Lo spettro si disegna dal file pronto e non viene salvato. In fondo alla finestra c'è il lettore: avvio, tracce vicine, posizione e volume. I tag ReplayGain entrano nel FLAC; i campioni non cambiano. Per MP3, Opus, AAC, DSF e DFF gli stessi numeri stanno in levels.txt accanto all'album.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq5q">Si può tenere il DSD originale?</summary>
+            <p data-i18n="faq5a">Sì. DSF e DFF scrivono lo stesso flusso a un bit, senza conversione in PCM. Frequenza, profondità e taglio del rumore non si applicano. Si può anche partire da un DSF o DFF già estratto.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq6q">Come convertire dalla riga di comando</summary>
+            <p data-i18n="faq6a">La stessa operazione della finestra. DSD originale in DSF:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --format dsf</code></pre>
+            <p data-i18n="faq6b">Profilo Hi-Fi, FLAC 24/96:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --profile hifi-96</code></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+    <div class="wrap foot">
+      <div>
+        <p class="mark">Кедр</p>
+        <p class="legal" data-i18n="legal">Versione 2.1.0. Convertitore da SACD a FLAC, DSF e DFF. Licenza MIT.</p>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg">macOS</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe">Windows</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../landing-i18n.js?v=5"></script>
+  <script src="../landing.js?v=4"></script>
+</body>
+</html>

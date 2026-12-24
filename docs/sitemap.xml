@@ -10,6 +10,7 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
   <url>
@@ -21,6 +22,7 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
   <url>
@@ -32,6 +34,7 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
   <url>
@@ -43,6 +46,7 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
   <url>
@@ -54,6 +58,7 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
   <url>
@@ -65,6 +70,19 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
     <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
+  </url>
+  <url>
+    <loc>https://kedr-sacd.ru/it/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://kedr-sacd.ru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://kedr-sacd.ru/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://kedr-sacd.ru/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/"/>
   </url>
 </urlset>
