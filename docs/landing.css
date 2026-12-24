@@ -726,6 +726,8 @@ h2 {
 
     .faq-list details:nth-child(5) { animation-range: entry 20% entry 48%; }
 
+    .faq-list details:nth-child(6) { animation-range: entry 24% entry 52%; }
+
     .shot:nth-child(2) { animation-range: entry 8% entry 36%; }
   }
 

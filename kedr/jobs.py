@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from kedr.library import PlexTarget, require_plex_pcm
 from kedr.models import Cancelled, EncodeSettings, KedrError, Track, TrackSkipped
 from kedr.naming import sanitize
 from kedr.pipeline import Reporter, _preferred_area, convert, convert_loaded, preview
@@ -15,7 +16,7 @@ from kedr.queuefile import coarse_status, write_log
 from kedr.shelf import Album, album_label, discover, load_disc
 from kedr.tools import ProcSlot
 
-_AUDIO = {".flac", ".mp3", ".opus", ".m4a", ".aac", ".wav"}
+_AUDIO = {".flac", ".mp3", ".opus", ".m4a", ".aac", ".wav", ".dsf", ".dff"}
 
 
 class Job(Reporter):
@@ -38,6 +39,7 @@ class Job(Reporter):
         self._current: int | None = None
         self._log: Path | None = None
         self.profile = ""
+        self.library_note = ""
         self.kind = "convert"
         self._source = ""
         self.albums: list[dict] = []
@@ -80,6 +82,10 @@ class Job(Reporter):
             if phase == "done" and self.kind == "batch":
                 self.message = message
                 return
+            if phase == "library":
+                if self.library_note.startswith("library:") and not message.startswith("library:"):
+                    message = f"{self.library_note}. {message}"
+                self.library_note = message
             self.phase_name = phase
             self.message = message
             if phase == "encode":
@@ -289,6 +295,8 @@ class Job(Reporter):
                 self.message = "Готово, часть дорожек с ошибкой"
             else:
                 self.message = "Готово"
+            if self.library_note:
+                self.message = f"{self.message}. {self.library_note}"
             snapshot = self._log_payload()
         self._store_log(snapshot)
 
@@ -312,6 +320,20 @@ class Job(Reporter):
     def cancel(self) -> None:
         self.stop.set()
         self.slot.kill()
+
+    def relocate(self, source: Path, dest: Path) -> None:
+        with self._lock:
+            self._log = dest / ".kedr-queue.json"
+            self.output_dir = str(dest)
+            for item in self.tracks:
+                item["path"] = _moved(item.get("path"), source, dest)
+            for bucket in self._spectra.values():
+                for number, path in list(bucket.items()):
+                    moved = _moved(path, source, dest)
+                    if moved:
+                        bucket[number] = moved
+            snapshot = self._log_payload()
+        self._store_log(snapshot)
 
     def attach_spectrum(self, readings: list) -> None:
         with self._lock:
@@ -358,6 +380,7 @@ class Job(Reporter):
                 "paused": self.paused.is_set(),
                 "kind": self.kind,
                 "profile": self.profile,
+                "library_note": self.library_note,
                 "album": self._album_index,
                 "files": list(self.files),
                 "tracks": tracks,
@@ -386,7 +409,7 @@ class Job(Reporter):
 
     def _store_log(self, payload: dict | None) -> None:
         path = self._log
-        if payload is None or path is None:
+        if payload is None or path is None or not path.parent.is_dir():
             return
         try:
             write_log(path, payload)
@@ -408,6 +431,8 @@ class Job(Reporter):
                 self.message = "Все альбомы пропущены"
             else:
                 self.message = "Готово"
+            if self.library_note:
+                self.message = f"{self.message}. {self.library_note}"
 
     def _recompute(self) -> None:
         if self.kind == "batch" and self.albums and self.phase_name != "done":
@@ -477,8 +502,11 @@ def launch(
     tags: dict | None = None,
     musicbrainz: bool = False,
     profile: str = "",
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> Job:
     settings.validate()
+    require_plex_pcm(settings.format, plex)
     _check_cover(cover)
     chosen, area_mode = _choose(source, mode, track_numbers)
     job = Job()
@@ -503,6 +531,8 @@ def launch(
                 tags=tags,
                 musicbrainz=musicbrainz,
                 profile=profile,
+                plex=plex,
+                server_folder=server_folder,
             )
             job.finish(folder, files)
         except Cancelled:
@@ -578,8 +608,11 @@ def launch_batch(
     tags: dict | None = None,
     musicbrainz: bool = False,
     profile: str = "",
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> Job:
     settings.validate()
+    require_plex_pcm(settings.format, plex)
     _check_cover(cover)
     albums = discover(source)
     job = Job()
@@ -590,7 +623,7 @@ def launch_batch(
     store.add(job)
 
     def run() -> None:
-        _run_shelf(job, albums, output_dir, settings, cover, tags, musicbrainz, profile)
+        _run_shelf(job, albums, output_dir, settings, cover, tags, musicbrainz, profile, plex, server_folder)
 
     threading.Thread(target=run, name=f"kedr-batch-{job.id}", daemon=True).start()
     return job
@@ -605,6 +638,8 @@ def _run_shelf(
     tags: dict | None,
     musicbrainz: bool,
     profile: str,
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> None:
     written: list[Path] = []
     try:
@@ -633,6 +668,8 @@ def _run_shelf(
                     tags=tags,
                     musicbrainz=musicbrainz,
                     profile=profile,
+                    plex=plex,
+                    server_folder=server_folder,
                 )
                 written.extend(files)
                 status = "skipped" if job.should_skip_album(index) else "done"
@@ -654,6 +691,17 @@ def _run_shelf(
     except Exception as exc:
         traceback.print_exc()
         job.fail(f"Сбой преобразования: {exc}")
+
+
+def _moved(path: str | None, source: Path, dest: Path) -> str | None:
+    if not path:
+        return path
+    current = Path(path)
+    try:
+        relative = current.relative_to(source)
+    except ValueError:
+        return path
+    return str(dest / relative)
 
 
 def _skip_log(output_dir: str, album: Album, profile: str) -> None:

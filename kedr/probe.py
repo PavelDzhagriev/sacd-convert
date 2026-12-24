@@ -7,6 +7,7 @@ from pathlib import Path
 import threading
 
 from kedr.artwork import allow
+from kedr.dsd import read_dsd
 from kedr.models import Area, Disc, KedrError, Track
 from kedr.naming import album_dirname
 from kedr.parse import parse_sacd_print
@@ -41,7 +42,7 @@ def probe(raw: str, stop: threading.Event | None = None, slot: ProcSlot | None =
     if suffix in {".dsf", ".dff"}:
         return probe_dsd_file(path)
     if suffix not in {".iso", ""}:
-        raise KedrError("Нужен образ SACD (.iso) или файл DSD (.dsf).")
+        raise KedrError("Нужен образ SACD (.iso) или файл DSD (.dsf, .dff).")
     return probe_iso(path, stop, slot)
 
 
@@ -67,6 +68,15 @@ def probe_iso(
 
 
 def probe_dsd_file(path: Path) -> Disc:
+    try:
+        return _probe_dsd_ffprobe(path)
+    except KedrError:
+        if path.suffix.lower() != ".dff":
+            raise
+        return _probe_dsd_header(path)
+
+
+def _probe_dsd_ffprobe(path: Path) -> Disc:
     try:
         completed = subprocess.run(
             [
@@ -131,5 +141,25 @@ def probe_dsd_file(path: Path) -> Disc:
         artist=artist,
         genre=genre,
         date=date,
+        areas=[Area(index=0, mode=mode, label=label, channels=channels, tracks=[track])],
+    )
+
+
+def _probe_dsd_header(path: Path) -> Disc:
+    track_audio = read_dsd(path)
+    channels = track_audio.channels
+    if channels <= 2:
+        mode, label = "stereo", "Стерео"
+    elif channels == 5:
+        mode, label = "multi", "5.0"
+    elif channels == 6:
+        mode, label = "multi", "5.1"
+    else:
+        mode, label = "multi", f"{channels} кан."
+    track = Track(number=1, title=path.stem, duration_seconds=track_audio.seconds)
+    return Disc(
+        source=str(path),
+        kind="dsf",
+        title=path.stem,
         areas=[Area(index=0, mode=mode, label=label, channels=channels, tracks=[track])],
     )

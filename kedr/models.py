@@ -103,6 +103,9 @@ class Disc:
 FLAC_RATES = (44100, 88200, 96000, 176400, 352800)
 LOSSY_BITRATES = (128, 192, 256, 320)
 LOSSY_FORMATS = ("mp3", "opus", "aac")
+DSD_FORMATS = ("dsf", "dff")
+OUTPUT_FORMATS = ("flac", "mp3", "opus", "aac", "dsf", "dff")
+FORMAT_ERROR = "Формат: FLAC, MP3, Opus, AAC, DSF или DFF."
 
 
 @dataclass
@@ -115,8 +118,10 @@ class EncodeSettings:
     bitrate: int = 320
 
     def validate(self) -> None:
-        if self.format not in ("flac", "mp3", "opus", "aac"):
-            raise KedrError("Формат: FLAC, MP3, Opus или AAC.")
+        if self.format not in OUTPUT_FORMATS:
+            raise KedrError(FORMAT_ERROR)
+        if self.format in DSD_FORMATS:
+            return
         if self.format == "flac":
             if self.rate not in FLAC_RATES:
                 raise KedrError("Для FLAC частота: 44,1, 88,2, 96, 176,4 или 352,8 кГц.")
@@ -152,9 +157,13 @@ class EncodeSettings:
         return self.format in LOSSY_FORMATS
 
     @property
+    def dsd(self) -> bool:
+        return self.format in DSD_FORMATS
+
+    @property
     def suffix(self) -> str:
-        return {"mp3": "mp3", "opus": "opus", "aac": "m4a"}.get(self.format, "flac")
+        return {"mp3": "mp3", "opus": "opus", "aac": "m4a", "dsf": "dsf", "dff": "dff"}.get(self.format, "flac")
 
     @property
     def label(self) -> str:
-        return {"mp3": "MP3", "opus": "Opus", "aac": "AAC"}.get(self.format, "FLAC")
+        return {"mp3": "MP3", "opus": "Opus", "aac": "AAC", "dsf": "DSF", "dff": "DFF"}.get(self.format, "FLAC")

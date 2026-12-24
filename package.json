@@ -1,9 +1,9 @@
 {
   "name": "kedr",
   "productName": "Кедр",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "SACD ISO и DSF в FLAC, MP3, Opus или AAC",
+  "description": "SACD ISO и DSF в FLAC, MP3, Opus, AAC, DSF или DFF",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",

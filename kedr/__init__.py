@@ -1,3 +1,3 @@
-"""Кедр — настольная утилита: SACD ISO и DSF в FLAC или MP3."""
+"""Кедр — настольная утилита: SACD ISO и DSF в FLAC, MP3, Opus, AAC, DSF или DFF."""
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"

@@ -16,6 +16,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from kedr.dsd import remux_file
 from kedr.models import Cancelled, EncodeSettings, KedrError
 from kedr.queuefile import write_log
 from kedr.tools import ProcSlot, ffmpeg_path, ffprobe_path, run_piped, utf8_env
@@ -162,12 +163,22 @@ def db_to_linear(db: float) -> float:
 
 
 def _measure(path: Path, stop: threading.Event, slot: ProcSlot) -> Reading:
-    code, tail = _run(_levels_command(path), stop, slot)
-    text = "\n".join(tail)
-    if code not in (0, None):
-        raise KedrError("Не удалось измерить громкость и пики.")
-    lufs, peak_db, peak, clipping = parse_report(text)
-    return Reading(str(path), lufs, peak_db, peak, clipping, _duration(text, path))
+    source = path
+    temporary: Path | None = None
+    if path.suffix.lower() == ".dff":
+        temporary = path.with_name(f".{path.stem}.measure.dsf")
+        remux_file(path, temporary)
+        source = temporary
+    try:
+        code, tail = _run(_levels_command(source), stop, slot)
+        text = "\n".join(tail)
+        if code not in (0, None):
+            raise KedrError("Не удалось измерить громкость и пики.")
+        lufs, peak_db, peak, clipping = parse_report(text)
+        return Reading(str(path), lufs, peak_db, peak, clipping, _duration(text, source))
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _run(cmd: list[str], stop: threading.Event, slot: ProcSlot) -> tuple[int, list[str]]:
@@ -321,6 +332,11 @@ def _write_levels(album_dir: Path, readings: list[Reading], problems: list[str],
         lines.append(
             "Формат с потерями: метки REPLAYGAIN не записаны. "
             "Ниже измерение EBU R128, его можно перенести руками."
+        )
+    elif settings.dsd:
+        lines.append(
+            "DSD без пересчёта: метки REPLAYGAIN не записаны. "
+            "Ниже измерение EBU R128 после перевода в PCM для счёта."
         )
     elif readings:
         lines.append("Метки REPLAYGAIN_* записаны в FLAC. Опора −18 LUFS, в теге это 89.0 dB.")

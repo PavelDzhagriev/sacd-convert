@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kedr.artwork import allow
-from kedr.check import dsf_warnings, estimate_bytes
+from kedr.check import estimate_bytes, source_warnings
 from kedr.models import Area, Disc, EncodeSettings, KedrError, Track
 from kedr.naming import format_bytes
 from kedr.probe import probe, probe_dsd_file
@@ -32,13 +32,17 @@ def discover(raw: str) -> list[Album]:
         dirnames[:] = [name for name in sorted(dirnames) if _visible(name)]
         folder = Path(directory)
         isos = [_file(folder, name) for name in sorted(filenames) if name.lower().endswith(".iso") and _visible(name)]
-        dsfs = [_file(folder, name) for name in sorted(filenames) if name.lower().endswith(".dsf") and _visible(name)]
+        dsfs = [
+            _file(folder, name)
+            for name in sorted(filenames)
+            if name.lower().endswith((".dsf", ".dff")) and _visible(name)
+        ]
         for iso in isos:
             albums.append(Album(str(iso), [iso], "iso", iso.stem))
         if dsfs:
             albums.append(Album(str(folder), dsfs, "dsf", folder.name))
     if not albums:
-        raise KedrError("В папке нет SACD ISO и DSF.")
+        raise KedrError("В папке нет SACD ISO, DSF и DFF.")
     return albums
 
 
@@ -87,7 +91,7 @@ def estimate_shelf(raw: str, settings: EncodeSettings, output_dir: str) -> dict:
         local: list[str] = []
         if album.kind != "iso":
             for path in album.files:
-                local.extend(dsf_warnings(path))
+                local.extend(source_warnings(path))
         for track in area.tracks:
             if track.duration_seconds <= 0:
                 local.append(f"Дорожка {track.number}: нулевая длина.")
@@ -186,9 +190,9 @@ def _file_album(path: Path) -> list[Album]:
     suffix = path.suffix.lower()
     if suffix == ".iso":
         return [Album(str(path), [path], "iso", path.stem)]
-    if suffix == ".dsf":
+    if suffix in {".dsf", ".dff"}:
         return [Album(str(path), [path], "dsf", path.stem)]
-    raise KedrError("Нужен образ SACD (.iso), файл DSF или папка с ними.")
+    raise KedrError("Нужен образ SACD (.iso), файл DSF или DFF, либо папка с ними.")
 
 
 def _file(folder: Path, name: str) -> Path:

@@ -11,6 +11,8 @@ _ROWS = (
     ("phone-opus", "phone", "opus", 48000, 16, 320, 20000, 5),
     ("phone-aac", "phone", "aac", 44100, 16, 256, 20000, 5),
     ("archive", "archive", "flac", 352800, 24, 320, 40000, 8),
+    ("archive-dsf", "archive", "dsf", 352800, 24, 320, 0, 8),
+    ("archive-dff", "archive", "dff", 352800, 24, 320, 0, 8),
 )
 
 

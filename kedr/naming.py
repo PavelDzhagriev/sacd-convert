@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from kedr.models import Area, Disc
 
 _UNSAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 _SPACE = re.compile(r"\s+")
+_LOCAL_TRACK = re.compile(r"^(\d{2,3}) (?!- )(.+)$")
 
 
 def sanitize(name: str, fallback: str) -> str:
@@ -13,13 +15,35 @@ def sanitize(name: str, fallback: str) -> str:
     return (cleaned[:80] or fallback).strip()
 
 
-def album_dirname(disc: Disc, area: Area) -> str:
-    artist = sanitize(disc.artist, "Неизвестный исполнитель")
+def artist_dirname(disc: Disc) -> str:
+    return sanitize(disc.artist, "Неизвестный исполнитель")
+
+
+def album_title(disc: Disc, area: Area) -> str:
     title = sanitize(disc.title, "Без названия")
-    name = f"{artist} — {title}"
     if area.mode != "stereo":
-        name += f" ({area.label})"
-    return name
+        title += f" ({area.label})"
+    return title
+
+
+def album_dirname(disc: Disc, area: Area) -> str:
+    return f"{artist_dirname(disc)} — {album_title(disc, area)}"
+
+
+def unused_name(parent: Path, name: str) -> str:
+    if not (parent / name).exists():
+        return name
+    index = 2
+    while (parent / f"{name} ({index})").exists():
+        index += 1
+    return f"{name} ({index})"
+
+
+def split_album_dirname(name: str) -> tuple[str, str]:
+    artist, sep, album = name.partition(" — ")
+    if not sep or not album:
+        return sanitize(name, "Неизвестный исполнитель"), "Без названия"
+    return artist, album
 
 
 def preview_filename(number: int, title: str, extension: str = "flac") -> str:
@@ -34,6 +58,24 @@ def track_filename(number: int, title: str, extension: str = "flac") -> str:
     if safe:
         return f"{number:02d} {safe}.{suffix}"
     return f"{number:02d}.{suffix}"
+
+
+def plex_track_filename(number: int, title: str, extension: str = "flac") -> str:
+    suffix = extension.lstrip(".").lower() or "flac"
+    safe = sanitize(title, "")
+    if safe:
+        return f"{number:02d} - {safe}.{suffix}"
+    return f"{number:02d}.{suffix}"
+
+
+def plex_filename_from_local(name: str) -> str:
+    stem, dot, suffix = name.rpartition(".")
+    if not dot:
+        return name
+    match = _LOCAL_TRACK.match(stem)
+    if not match:
+        return name
+    return f"{match.group(1)} - {match.group(2)}.{suffix}"
 
 
 def format_duration(seconds: float) -> str:

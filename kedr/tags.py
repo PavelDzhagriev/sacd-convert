@@ -36,8 +36,11 @@ def metadata_for(
     preview: bool = False,
 ) -> dict[str, str]:
     filled = dict(extra or {})
-    origin = "SACD ISO" if disc.kind == "iso" else "DSF"
-    comment = f"{origin} → PCM {settings.label}, Кедр"
+    origin = "SACD ISO" if disc.kind == "iso" else Path(disc.source).suffix.upper().lstrip(".") or "DSF"
+    if settings.dsd:
+        comment = f"{origin} → {settings.label}, Кедр"
+    else:
+        comment = f"{origin} → PCM {settings.label}, Кедр"
     if preview:
         comment = f"Kedr preview. {comment}"
     if filled.get("label"):

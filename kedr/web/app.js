@@ -3,8 +3,18 @@ const FORMATS = [
   { value: "mp3", label: "MP3" },
   { value: "opus", label: "Opus" },
   { value: "aac", label: "AAC" },
+  { value: "dsf", label: "DSF" },
+  { value: "dff", label: "DFF" },
 ];
-const FORMAT_LABELS = { flac: "FLAC", mp3: "MP3", opus: "Opus", aac: "AAC" };
+const FORMAT_GROUPS = [
+  { key: "formatLossless", values: ["flac"] },
+  { key: "formatLossy", values: ["mp3", "opus", "aac"] },
+  { key: "formatDsd", values: ["dsf", "dff"] },
+];
+const VARIANT_LEGENDS = { hifi: "variantHifi", phone: "variantPhone", archive: "variantArchiveKind" };
+const FORMAT_LABELS = { flac: "FLAC", mp3: "MP3", opus: "Opus", aac: "AAC", dsf: "DSF", dff: "DFF" };
+const LOSSY_FORMATS = new Set(["mp3", "opus", "aac"]);
+const DSD_FORMATS = new Set(["dsf", "dff"]);
 const FLAC_RATE_VALUES = [44100, 88200, 96000, 176400, 352800];
 const LOSSY_RATE_VALUES = [44100, 48000];
 const OPUS_RATE_VALUES = [48000];
@@ -37,8 +47,8 @@ const BIT_VALUES = [24, 16];
 const BITRATE_VALUES = [320, 256, 192, 128];
 const LOWPASS_VALUES = [20000, 30000, 40000, 50000, 0];
 const LOCALES = [
-  { value: "ru", label: "Русский" },
-  { value: "en", label: "English" },
+  { value: "ru", label: "RU", title: "Русский" },
+  { value: "en", label: "EN", title: "English" },
 ];
 
 const state = {
@@ -69,6 +79,7 @@ const state = {
   seeking: false,
   settingsFolded: false,
   foldJobId: "",
+  plexSections: [],
 };
 
 let i18n = KedrI18n.mount(state.locale);
@@ -86,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   restoreSettings();
   applyLocale();
+  bindHelp();
   $("compression").addEventListener("input", () => {
     $("compression-label").textContent = $("compression").value;
     saveSettings();
@@ -94,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("pick-file").addEventListener("click", () => pick("iso"));
   $("pick-shelf").addEventListener("click", () => pick("shelf"));
   $("pick-folder").addEventListener("click", () => pick("folder"));
+  $("pick-server-folder").addEventListener("click", () => pick("server-folder"));
   $("pick-cover").addEventListener("click", () => pick("image"));
   $("check").addEventListener("click", runCheck);
   $("pause").addEventListener("click", togglePause);
@@ -101,6 +114,22 @@ document.addEventListener("DOMContentLoaded", () => {
     saveSettings();
     syncBrainzHint();
   });
+  $("server-kind").addEventListener("change", () => {
+    saveSettings();
+    syncPlexFields();
+    refreshConvert();
+  });
+  $("plex-find-sections").addEventListener("click", findPlexSections);
+  for (const id of ["plex-host", "plex-port", "plex-section", "plex-token"]) {
+    $(id).addEventListener("change", () => {
+      saveSettings();
+      refreshConvert();
+    });
+    $(id).addEventListener("input", () => {
+      saveSettings();
+      refreshConvert();
+    });
+  }
   $("musicbrainz").addEventListener("focus", syncBrainzHint);
   $("musicbrainz").addEventListener("blur", syncBrainzHint);
   $("settings-toggle").addEventListener("click", () => {
@@ -116,6 +145,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("out-path").addEventListener("input", () => {
     refreshPreview();
+    refreshConvert();
+  });
+  $("server-folder").addEventListener("input", () => {
+    saveSettings();
+    refreshConvert();
+  });
+  $("server-folder").addEventListener("change", () => {
+    saveSettings();
     refreshConvert();
   });
   $("convert").addEventListener("click", startConvert);
@@ -139,6 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
   KedrSpectrum.subscribe(showPlayback);
   KedrSpectrum.onEnded(() => nextTrack());
   syncBrainzHint();
+  syncPlexFields();
   applySettingsFold();
   loadHealth();
 });
@@ -218,8 +256,95 @@ function applyLocale() {
   else renderTracks();
   refreshPreview();
   refreshEstimate();
+  refreshConvert();
   if (state.health) renderHealth(state.health);
   else $("health").textContent = t("healthChecking");
+  renderPlexSections();
+  syncHelpLabels();
+  if (helpState.button) showHelp(helpState.button, helpState.pinned);
+}
+
+const helpState = { button: null, pinned: false };
+
+function bindHelp() {
+  for (const button of document.querySelectorAll("[data-help]")) {
+    button.addEventListener("mouseenter", () => showHelp(button, false));
+    button.addEventListener("mouseleave", () => {
+      if (!helpState.pinned) hideHelp();
+    });
+    button.addEventListener("focus", () => showHelp(button, false));
+    button.addEventListener("blur", () => {
+      if (!helpState.pinned) hideHelp();
+    });
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (helpState.button === button && helpState.pinned) hideHelp();
+      else showHelp(button, true);
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideHelp();
+  });
+  document.addEventListener("click", (event) => {
+    if (!helpState.pinned) return;
+    if (event.target.closest("[data-help]") || event.target.closest("#help-pop")) return;
+    hideHelp();
+  });
+  document.querySelector(".settings-body")?.addEventListener("scroll", () => {
+    if (helpState.button) placeHelp(helpState.button);
+  });
+  window.addEventListener("resize", () => {
+    if (helpState.button) placeHelp(helpState.button);
+  });
+}
+
+function syncHelpLabels() {
+  for (const button of document.querySelectorAll("[data-help]")) {
+    button.setAttribute("aria-label", t("helpShow"));
+  }
+}
+
+function showHelp(button, pinned) {
+  const pop = $("help-pop");
+  if (helpState.button && helpState.button !== button) {
+    helpState.button.setAttribute("aria-expanded", "false");
+  }
+  helpState.button = button;
+  helpState.pinned = pinned;
+  button.setAttribute("aria-expanded", "true");
+  pop.textContent = t(button.dataset.help);
+  pop.hidden = false;
+  placeHelp(button);
+}
+
+function hideHelp() {
+  if (helpState.button) helpState.button.setAttribute("aria-expanded", "false");
+  helpState.button = null;
+  helpState.pinned = false;
+  $("help-pop").hidden = true;
+}
+
+function placeHelp(button) {
+  const pop = $("help-pop");
+  const box = button.getBoundingClientRect();
+  const width = pop.offsetWidth;
+  const height = pop.offsetHeight;
+  let left = box.left;
+  let top = box.bottom + 6;
+  if (left + width > window.innerWidth - 12) left = window.innerWidth - width - 12;
+  if (left < 12) left = 12;
+  if (top + height > window.innerHeight - 12) top = box.top - height - 6;
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
+
+function isLossy(format) {
+  return LOSSY_FORMATS.has(format || state.format);
+}
+
+function isDsd(format) {
+  return DSD_FORMATS.has(format || state.format);
 }
 
 function rateValues() {
@@ -236,9 +361,11 @@ function activeVariant() {
   const compression = Number($("compression").value);
   for (const group of PROFILES) {
     for (const variant of group.variants) {
-      if (variant.format !== state.format || variant.rate !== state.rate || variant.lowpass !== state.lowpass) continue;
+      if (variant.format !== state.format) continue;
+      if (isDsd(variant.format)) return { group, variant };
+      if (variant.rate !== state.rate || variant.lowpass !== state.lowpass) continue;
       if (variant.format === "flac" && (variant.bits !== state.bits || variant.compression !== compression)) continue;
-      if (variant.format !== "flac" && variant.bitrate !== state.bitrate) continue;
+      if (isLossy(variant.format) && variant.bitrate !== state.bitrate) continue;
       return { group, variant };
     }
   }
@@ -268,18 +395,12 @@ function renderChoices() {
   });
   const variants = active ? active.group.variants : PROFILES[0].variants;
   $("variant-block").hidden = !active || variants.length < 2;
+  $("variant-legend").textContent = t(VARIANT_LEGENDS[active ? active.group.id : "hifi"] || "variant");
   fillSegment($("variant"), variants.map((item) => ({ value: item.id, label: t(item.labelKey) })), active ? active.variant.id : "", (value) => {
     const found = PROFILES.flatMap((group) => group.variants).find((item) => item.id === value);
     if (found) applyVariant(found);
   });
-  fillSegment($("format"), FORMATS, state.format, (value) => {
-    state.format = value;
-    snapRate();
-    renderChoices();
-    saveSettings();
-    refreshEstimate();
-    refreshConvert();
-  });
+  fillFormats();
   fillSegment($("rate"), rateChoices(), state.rate, (value) => {
     state.rate = value;
     snapLowpass();
@@ -304,12 +425,15 @@ function renderChoices() {
     state.lowpass = value;
     saveSettings();
   }, (item) => item.value !== 0 && item.value >= state.rate / 2);
-  const lossy = state.format !== "flac";
-  $("bits-block").hidden = lossy;
-  $("compression-block").hidden = lossy;
+  const lossy = isLossy();
+  const dsd = isDsd();
+  $("rate-block").hidden = dsd;
+  $("lowpass-block").hidden = dsd;
+  $("bits-block").hidden = lossy || dsd;
+  $("compression-block").hidden = lossy || dsd;
   $("bitrate-block").hidden = !lossy;
-  $("pcm-title").textContent = FORMAT_LABELS[state.format] || "FLAC";
-  const leads = { flac: "leadFlac", mp3: "leadMp3", opus: "leadOpus", aac: "leadAac" };
+  $("pcm-title").textContent = t("outputTitle");
+  const leads = { flac: "leadFlac", mp3: "leadMp3", opus: "leadOpus", aac: "leadAac", dsf: "leadDsf", dff: "leadDff" };
   $("pcm-lead").textContent = active ? t(active.variant.lead) : t(leads[state.format]);
   const blocked = mp3Blocked();
   let encoderHint = "";
@@ -317,14 +441,17 @@ function renderChoices() {
   if (state.format === "opus" && !state.opusEncoder) encoderHint = t("noOpus");
   else if (state.format === "opus") encoderHint = t("opusCover");
   if (state.format === "aac" && !state.aacEncoder) encoderHint = t("noAac");
+  if (state.format === "dff") encoderHint = t("dffCover");
   const hint = blocked ? t("mp3Blocked") : encoderHint;
   $("format-hint").textContent = hint;
   $("format-hint").hidden = !hint;
+  applySettingsFold();
   refreshConvert();
 }
 
 function snapRate() {
   const allowed = rateChoices();
+  if (isDsd()) return;
   if (!allowed.some((item) => item.value === state.rate)) {
     state.rate = state.format === "flac" ? 176400 : rateValues()[0];
   }
@@ -339,10 +466,10 @@ function snapLowpass() {
 
 function mp3Blocked() {
   if (state.shelf && !state.disc) {
-    return state.format !== "flac" && state.shelf.albums.some((album) => album.channels > 2);
+    return isLossy() && state.shelf.albums.some((album) => album.channels > 2);
   }
   const area = currentArea();
-  return state.format !== "flac" && Boolean(area && area.channels > 2);
+  return isLossy() && Boolean(area && area.channels > 2);
 }
 
 function fillSegment(node, items, current, onPick, disabled) {
@@ -352,6 +479,7 @@ function fillSegment(node, items, current, onPick, disabled) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = item.label;
+    if (item.title) button.title = item.title;
     button.setAttribute("aria-pressed", String(item.value === current));
     button.disabled = blocked;
     button.addEventListener("click", () => onPick(item.value));
@@ -359,11 +487,39 @@ function fillSegment(node, items, current, onPick, disabled) {
   }
 }
 
+function fillFormats() {
+  const node = $("format");
+  node.replaceChildren();
+  for (const group of FORMAT_GROUPS) {
+    const wrap = document.createElement("div");
+    wrap.className = "format-group";
+    wrap.append(line("p", "format-caption", t(group.key)));
+    const row = document.createElement("div");
+    row.className = "segment format-row";
+    fillSegment(
+      row,
+      group.values.map((value) => ({ value, label: FORMAT_LABELS[value] })),
+      state.format,
+      (value) => {
+        state.format = value;
+        snapRate();
+        renderChoices();
+        saveSettings();
+        refreshEstimate();
+        refreshConvert();
+      },
+    );
+    wrap.append(row);
+    node.append(wrap);
+  }
+}
+
 async function pick(kind) {
   try {
+    const dialog = kind === "server-folder" ? "folder" : kind;
     const data = window.kedr
-      ? await window.kedr.pick(kind, state.locale)
-      : await api("/api/dialog", { kind, locale: state.locale });
+      ? await window.kedr.pick(dialog, state.locale)
+      : await api("/api/dialog", { kind: dialog, locale: state.locale });
     if (!data || data.cancelled) return;
     if (data.unavailable) {
       notice(i18n.serverText(data.message));
@@ -374,6 +530,10 @@ async function pick(kind) {
       await readDisc();
     } else if (kind === "image") {
       $("cover-path").value = data.path;
+    } else if (kind === "server-folder") {
+      $("server-folder").value = data.path;
+      saveSettings();
+      refreshConvert();
     } else {
       $("out-path").value = data.path;
       refreshPreview();
@@ -472,7 +632,7 @@ function renderDisc() {
   text.className = "disc-text";
   node.replaceChildren();
   if (disc.cover) node.append(coverImage(disc.cover, true));
-  text.append(line("p", "disc-kicker", disc.kind === "iso" ? "SACD ISO" : "DSF"));
+  text.append(line("p", "disc-kicker", disc.kind === "iso" ? "SACD ISO" : discLabel(disc)));
   text.append(line("p", "disc-title", disc.title || t("untitled")));
   text.append(line("p", "disc-copy", disc.artist || t("unknownArtist")));
   const meta = [disc.date, disc.catalog, disc.genre].filter(Boolean).join(" · ");
@@ -662,6 +822,54 @@ function syncBrainzHint() {
   $("musicbrainz-hint").hidden = !box.checked && document.activeElement !== box;
 }
 
+function syncPlexFields() {
+  $("plex-fields").hidden = $("server-kind").value !== "plex";
+}
+
+async function findPlexSections() {
+  const errorNode = $("plex-section-error");
+  errorNode.hidden = true;
+  errorNode.textContent = "";
+  try {
+    const data = await api("/api/plex/sections", {
+      host: $("plex-host").value.trim(),
+      port: Number($("plex-port").value) || 32400,
+      token: $("plex-token").value.trim(),
+    });
+    state.plexSections = Array.isArray(data.sections) ? data.sections : [];
+    renderPlexSections();
+    if (!state.plexSections.length) {
+      errorNode.hidden = false;
+      errorNode.textContent = t("plexSectionsEmpty");
+    }
+  } catch (error) {
+    state.plexSections = [];
+    renderPlexSections();
+    errorNode.hidden = false;
+    errorNode.textContent = error.message;
+  }
+}
+
+function renderPlexSections() {
+  const list = $("plex-section-list");
+  list.replaceChildren();
+  const current = $("plex-section").value.trim();
+  for (const item of state.plexSections) {
+    const key = String(item.key);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `${item.title} → ${key}`;
+    button.setAttribute("aria-pressed", key === current ? "true" : "false");
+    button.addEventListener("click", () => {
+      $("plex-section").value = key;
+      saveSettings();
+      renderPlexSections();
+    });
+    list.append(button);
+  }
+  list.hidden = state.plexSections.length === 0;
+}
+
 function pathTail(value) {
   const parts = String(value || "").split("/").filter(Boolean);
   return parts.length ? parts[parts.length - 1] : "";
@@ -687,7 +895,24 @@ function saveWarning() {
   return "";
 }
 
+function serverWarning() {
+  const kind = $("server-kind").value;
+  if (kind === "plex") {
+    const host = $("plex-host").value.trim();
+    const token = $("plex-token").value.trim();
+    if (!host || !token) return t("plexFieldsMissing");
+  }
+  if (kind === "roon" && !$("server-folder").value.trim()) return t("roonNeedsFolder");
+  return "";
+}
+
 function settingsLine() {
+  if (isDsd()) {
+    return t("settingsLineDsd", {
+      format: FORMAT_LABELS[state.format],
+      folder: pathTail($("out-path").value) || t("outPlaceholder"),
+    });
+  }
   const extra = state.format === "flac" ? ` · ${t("bits", { n: state.bits })}` : "";
   const lowpass = state.lowpass ? i18n.formatHz(state.lowpass) : t("off");
   return t("settingsLine", {
@@ -715,6 +940,11 @@ function applySettingsFold() {
 
 function trackLabel(number, title) {
   return `${String(number).padStart(2, "0")} ${title || t("untitled")}`;
+}
+
+function discLabel(disc) {
+  const source = String(disc.source || "").toLowerCase();
+  return source.endsWith(".dff") ? "DFF" : "DSF";
 }
 
 function trackStatusText(live, album, number) {
@@ -921,7 +1151,8 @@ function renderJob(job) {
     });
     $("done-text").title = job.output_dir || "";
     done.dataset.path = job.output_dir;
-    notice("");
+    if (job.library_note) notice(i18n.serverText(job.library_note), libraryNoticeKind(job.library_note));
+    else notice("");
   } else if (job.status === "error") {
     done.hidden = true;
     notice(i18n.serverText(job.error || job.message));
@@ -995,7 +1226,7 @@ async function runCheck() {
       renderTracks(state.job);
       const lines = [i18n.serverText(report.summary)];
       for (const warning of report.warnings || []) lines.push(i18n.serverText(warning));
-      if (state.format !== "flac") lines.push(t("gainLossy"));
+      if (state.format !== "flac") lines.push(t(isDsd() ? "gainDsd" : "gainLossy"));
       notice(lines.join(" "), report.warnings && report.warnings.length ? undefined : "ok");
       $("estimate").textContent = i18n.serverText(report.summary);
     } catch (error) {
@@ -1012,6 +1243,13 @@ async function runCheck() {
     const report = await api("/api/check", requestBody());
     const lines = [i18n.serverText(report.summary)];
     for (const warning of report.warnings || []) lines.push(i18n.serverText(warning));
+    if (report.server_dir) {
+      lines.push(i18n.serverText("Проверка, без записи."));
+      lines.push(i18n.serverText(`Локальная папка: ${report.album_dir}`));
+      lines.push(i18n.serverText(`Папка сервера: ${report.server_dir}`));
+      lines.push(i18n.serverText("Файлы:"));
+      for (const name of report.server_files || report.files || []) lines.push(name);
+    }
     notice(lines.join(" "), report.warnings && report.warnings.length ? undefined : "ok");
     $("estimate").textContent = i18n.serverText(report.summary);
   } catch (error) {
@@ -1091,6 +1329,19 @@ async function moveTrack(number, direction) {
   renderTracks(state.job);
 }
 
+function plexPayload() {
+  const port = Number($("plex-port").value);
+  return {
+    enabled: $("server-kind").value === "plex",
+    host: $("plex-host").value.trim(),
+    port: Number.isInteger(port) && port > 0 ? port : 32400,
+    token: $("plex-token").value.trim(),
+    section: $("plex-section").value.trim(),
+    library: "",
+    dry_run: false,
+  };
+}
+
 function requestBody(extra) {
   const area = currentArea();
   const tracks = state.disc && state.disc.kind === "iso"
@@ -1099,6 +1350,7 @@ function requestBody(extra) {
   const body = {
     path: $("iso-path").value.trim(),
     output_dir: $("out-path").value.trim(),
+    server_folder: $("server-folder").value.trim(),
     mode: area ? area.mode : state.mode,
     tracks,
     format: state.format,
@@ -1110,6 +1362,8 @@ function requestBody(extra) {
     cover: $("cover-path").value.trim(),
     musicbrainz: $("musicbrainz").checked,
     profile: (activeVariant() || {}).variant ? activeVariant().variant.id : "",
+    server: $("server-kind").value,
+    plex: plexPayload(),
   };
   if (state.tagsTouched) {
     body.tags = {
@@ -1182,6 +1436,7 @@ function convertBlock() {
     return t("needTracks");
   }
   if (mp3Blocked()) return t("mp3Blocked");
+  if ($("server-kind").value === "plex" && isDsd()) return t("plexNeedsPcm");
   if (state.format === "mp3" && !state.mp3Encoder) return t("noLame");
   if (state.format === "opus" && !state.opusEncoder) return t("noOpus");
   if (state.format === "aac" && !state.aacEncoder) return t("noAac");
@@ -1200,10 +1455,14 @@ function refreshConvert() {
   const why = $("convert-why");
   why.hidden = !reason;
   why.textContent = reason;
-  const warn = saveWarning();
+  const notes = [];
+  const saveNote = saveWarning();
+  const serverNote = serverWarning();
+  if (!reason && saveNote) notes.push(saveNote);
+  if (serverNote) notes.push(serverNote);
   const save = $("save-warn");
-  save.hidden = Boolean(reason) || !warn;
-  save.textContent = warn;
+  save.hidden = !notes.length;
+  save.textContent = notes.join(" ");
   $("out-field").classList.toggle("missing", reason === t("needOutput"));
   const settled = Boolean(state.job && state.job.status === "done");
   $("open-result").hidden = !settled;
@@ -1230,7 +1489,8 @@ function albumBytes(album) {
   const seconds = Number(album.seconds) || 0;
   const channels = Math.max(1, Number(album.channels) || 2);
   if (seconds <= 0) return Number(album.bytes) || 0;
-  if (state.format !== "flac") return seconds * state.bitrate * 1000 / 8;
+  if (isDsd()) return seconds * 2822400 / 8 * channels;
+  if (isLossy()) return seconds * state.bitrate * 1000 / 8;
   return seconds * state.rate * (state.bits / 8) * channels * 0.62;
 }
 
@@ -1273,7 +1533,16 @@ function refreshEstimate() {
     $("estimate").textContent = "";
     return;
   }
-  if (state.format !== "flac") {
+  if (isDsd()) {
+    const channels = area.channels || 2;
+    const bytes = seconds * 2822400 / 8 * channels;
+    $("estimate").textContent = t("estimateDsd", {
+      size: i18n.formatBytes(bytes),
+      count: chosen.length,
+    });
+    return;
+  }
+  if (isLossy()) {
     const bytes = seconds * state.bitrate * 1000 / 8;
     $("estimate").textContent = t(state.format === "mp3" ? "estimateMp3" : "estimateLossy", {
       size: i18n.formatBytes(bytes),
@@ -1297,6 +1566,11 @@ function formatDuration(seconds) {
   const secs = total % 60;
   if (hours) return `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   return `${minutes}:${String(secs).padStart(2, "0")}`;
+}
+
+function libraryNoticeKind(note) {
+  if (note === "200" || note.startsWith("Plex: проверка") || note.startsWith("Папка сервера:")) return "ok";
+  return undefined;
 }
 
 function notice(text, kind) {
@@ -1336,12 +1610,41 @@ function restoreSettings() {
     $("compression-label").textContent = String(saved.compression);
   }
   if (typeof saved.musicbrainz === "boolean") $("musicbrainz").checked = saved.musicbrainz;
+  if (saved.serverKind === "plex" || saved.serverKind === "roon" || saved.serverKind === "none") {
+    $("server-kind").value = saved.serverKind;
+  } else if (saved.plex === true) {
+    $("server-kind").value = "plex";
+  }
+  if (typeof saved.plexHost === "string" && saved.plexHost) $("plex-host").value = saved.plexHost;
+  else if (typeof saved.plexUrl === "string" && saved.plexUrl) $("plex-host").value = hostFromUrl(saved.plexUrl);
+  if (typeof saved.plexPort === "number" && saved.plexPort > 0) $("plex-port").value = String(saved.plexPort);
+  else if (typeof saved.plexUrl === "string" && saved.plexUrl) $("plex-port").value = portFromUrl(saved.plexUrl);
+  if (typeof saved.plexToken === "string") $("plex-token").value = saved.plexToken;
+  if (typeof saved.plexSection === "string") $("plex-section").value = saved.plexSection;
+  if (typeof saved.serverFolder === "string") $("server-folder").value = saved.serverFolder;
+  syncPlexFields();
   if (Number.isFinite(saved.volume)) {
     const volume = Math.max(0, Math.min(100, Math.round(saved.volume)));
     $("player-volume").value = String(volume);
     KedrSpectrum.setVolume(volume / 100);
   }
   snapRate();
+}
+
+function hostFromUrl(raw) {
+  try {
+    return new URL(raw).hostname || "127.0.0.1";
+  } catch (_error) {
+    return "127.0.0.1";
+  }
+}
+
+function portFromUrl(raw) {
+  try {
+    return new URL(raw).port || "32400";
+  } catch (_error) {
+    return "32400";
+  }
 }
 
 function saveSettings() {
@@ -1353,6 +1656,12 @@ function saveSettings() {
     lowpass: state.lowpass,
     compression: Number($("compression").value),
     musicbrainz: $("musicbrainz").checked,
+    serverKind: $("server-kind").value,
+    plexHost: $("plex-host").value.trim(),
+    plexPort: Number($("plex-port").value) || 32400,
+    plexToken: $("plex-token").value,
+    plexSection: $("plex-section").value.trim(),
+    serverFolder: $("server-folder").value.trim(),
     volume: Number($("player-volume").value),
   };
   if (state.localePinned) payload.locale = state.locale;

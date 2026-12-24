@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from kedr.models import KedrError
-from kedr.naming import album_dirname, format_duration, sanitize, track_filename
+from kedr.naming import album_dirname, format_duration, plex_track_filename, sanitize, split_album_dirname, track_filename
 from kedr.parse import parse_sacd_print
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_print.txt"
@@ -40,6 +40,8 @@ class ParseTests(unittest.TestCase):
     def test_names(self) -> None:
         self.assertEqual(sanitize('a/b:c', "fallback"), "a b c")
         self.assertEqual(track_filename(3, ""), "03.flac")
+        self.assertEqual(plex_track_filename(1, "Весна"), "01 - Весна.flac")
+        self.assertEqual(split_album_dirname("Антонио Вивальди — Времена года (5.1)"), ("Антонио Вивальди", "Времена года (5.1)"))
         self.assertEqual(format_duration(65), "1:05")
         self.assertEqual(format_duration(3661), "1:01:01")
 

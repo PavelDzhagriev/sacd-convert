@@ -3,16 +3,19 @@ from __future__ import annotations
 import re
 import shutil
 import struct
+import subprocess
 import threading
 import uuid
 from dataclasses import replace
 from pathlib import Path
 
-from kedr.check import verify_output
+from kedr.check import planned_root, verify_output
+from kedr.dsd import dsd_rate, remux_file
+from kedr.library import PlexTarget, commit_folder, place_library_album, publish_album, require_plex_pcm
 from kedr.lookup import fetch_cover, lookup_release
 from kedr.measure import publish
 from kedr.models import Area, Cancelled, Disc, EncodeSettings, KedrError, Track, TrackSkipped
-from kedr.naming import album_dirname, preview_filename, track_filename
+from kedr.naming import album_dirname, album_title, artist_dirname, preview_filename, track_filename
 from kedr.preview import plan_slices
 from kedr.probe import probe, resolve_source
 from kedr.tags import local_cover, metadata_for
@@ -75,6 +78,12 @@ class Reporter:
     def attach_spectrum(self, readings: list) -> None:
         return None
 
+    def relocate(self, source: Path, dest: Path) -> None:
+        return None
+
+    def committed(self, folder: Path, files: list[Path]) -> None:
+        return None
+
     def skipping_current(self) -> bool:
         return False
 
@@ -93,15 +102,18 @@ def convert(
     tags: dict | None = None,
     musicbrainz: bool = False,
     profile: str = "",
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> tuple[Path, list[Path]]:
     report = reporter or Reporter()
     stop = stop or threading.Event()
     slot = slot or ProcSlot()
+    require_plex_pcm(settings.format, plex)
     disc, area, chosen, album_dir, extra, picture = _prepare(
         source, output_dir, settings, mode, track_numbers, stop, slot, cover, musicbrainz
     )
     return _convert_ready(
-        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile
+        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile, plex, server_folder
     )
 
 
@@ -117,11 +129,14 @@ def convert_loaded(
     tags: dict | None = None,
     musicbrainz: bool = False,
     profile: str = "",
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> tuple[Path, list[Path]]:
     report = reporter or Reporter()
     stop = stop or threading.Event()
     slot = slot or ProcSlot()
     settings.validate()
+    require_plex_pcm(settings.format, plex)
     area = _preferred_area(disc)
     chosen = list(area.tracks)
     if not chosen:
@@ -129,13 +144,12 @@ def convert_loaded(
     if settings.lossy and area.channels > 2:
         raise KedrError("MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.")
     album_dir = _output_dir(output_dir) / album_dirname(disc, area)
-    album_dir.mkdir(parents=True, exist_ok=True)
     extra: dict = {}
     if musicbrainz:
         extra = lookup_release(disc.artist, disc.title)
     picture = _resolve_cover(disc, cover, str(extra.get("mbid") or "") if musicbrainz else "")
     return _convert_ready(
-        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile
+        disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot, tags, profile, plex, server_folder
     )
 
 
@@ -161,18 +175,23 @@ def _convert_ready(
     slot: ProcSlot,
     tags: dict | None,
     profile: str,
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
 ) -> tuple[Path, list[Path]]:
-    report.bind_log(album_dir, profile)
     for track in chosen:
         report.track(track.number, "pending", 0)
 
     destination_root = album_dir.parent
+    staging = destination_root / f".kedr-tmp-{uuid.uuid4().hex}"
     work = destination_root / f".kedr-work-{uuid.uuid4().hex[:8]}"
-    work.mkdir(parents=True)
+    staging.mkdir()
+    work.mkdir()
+    report.bind_log(staging, profile)
     written: list[Path] = []
     failures: list[str] = []
+    published = False
     try:
-        sources = _materialize(disc, area, chosen, work, report, stop, slot)
+        sources = _materialize(disc, area, chosen, work, report, stop, slot, settings)
         report.phase("encode", f"Пишу {settings.label}")
         waiting = list(chosen)
         while waiting:
@@ -189,7 +208,7 @@ def _convert_ready(
             if report.should_skip(track.number):
                 report.track(track.number, "skipped", 0)
                 continue
-            target = album_dir / track_filename(track.number, track.title, settings.suffix)
+            target = staging / track_filename(track.number, track.title, settings.suffix)
             report.begin_track(track.number)
             report.track(track.number, "encoding", 0)
             try:
@@ -225,13 +244,27 @@ def _convert_ready(
                 continue
             written.append(target)
             report.track(track.number, "done", 100, str(target))
+        if not written and failures:
+            raise KedrError(failures[-1])
+        if stop.is_set():
+            raise Cancelled()
+        if written:
+            _write_cover_sidecar(staging, picture)
+            report.phase("measure", "Считаю громкость")
+            report.attach_spectrum(publish(staging, written, settings, stop, slot))
+            if stop.is_set():
+                raise Cancelled()
+            album_dir = commit_folder(staging, album_dir.name)
+            published = True
+            written = [album_dir / path.name for path in written]
+            report.relocate(staging, album_dir)
+            report.committed(album_dir, written)
+            _place_server_copy(album_dir, server_folder, disc, area, report)
+            publish_album(album_dir, _plex_without_shared_library(plex, server_folder), report)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    if not written and failures:
-        raise KedrError(failures[-1])
-    if written and not stop.is_set():
-        report.phase("measure", "Считаю громкость")
-        report.attach_spectrum(publish(album_dir, written, settings, stop, slot))
+        if not published:
+            shutil.rmtree(staging, ignore_errors=True)
     report.phase("done", "Готово")
     return album_dir, written
 
@@ -258,14 +291,19 @@ def preview(
     )
     track = chosen[0]
     report.track(track.number, "pending", 0)
+    album_dir.mkdir(parents=True, exist_ok=True)
     work = album_dir.parent / f".kedr-work-{uuid.uuid4().hex[:8]}"
     work.mkdir(parents=True)
     try:
-        sources = _materialize(disc, area, chosen, work, report, stop, slot)
+        sources = _materialize(disc, area, chosen, work, report, stop, slot, settings)
         src = sources[track.number]
-        if src.suffix.lower() == ".dsf":
+        heard = src
+        if src.suffix.lower() == ".dff":
+            heard = work / "preview-source.dsf"
+            remux_file(src, heard)
+        elif src.suffix.lower() == ".dsf" and not settings.dsd:
             _relax_dsf_layout(src)
-        slices = plan_slices(track.duration_seconds or 0, lambda target: _silence_near(src, target, stop, slot))
+        slices = plan_slices(track.duration_seconds or 0, lambda target: _silence_near(heard, target, stop, slot))
         if not slices:
             raise KedrError("В дорожке нечего нарезать.")
         target = album_dir / preview_filename(track.number, track.title, settings.suffix)
@@ -408,12 +446,58 @@ def _prepare(
     if settings.lossy and area.channels > 2:
         raise KedrError("MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.")
     album_dir = _output_dir(output_dir) / album_dirname(disc, area)
-    album_dir.mkdir(parents=True, exist_ok=True)
     extra: dict = {}
     if musicbrainz:
         extra = lookup_release(disc.artist, disc.title)
     picture = _resolve_cover(disc, cover, str(extra.get("mbid") or "") if musicbrainz else "")
     return disc, area, chosen, album_dir, extra, picture
+
+
+def _write_cover_sidecar(album_dir: Path, picture: Path | None) -> None:
+    if picture is None or not picture.is_file():
+        return
+    dest = album_dir / "cover.jpg"
+    if picture.resolve() == dest.resolve():
+        return
+    if picture.suffix.lower() in {".jpg", ".jpeg"}:
+        shutil.copy2(picture, dest)
+        return
+    cmd = [str(ffmpeg_path()), "-y", "-hide_banner", "-i", str(picture), "-q:v", "2", str(dest)]
+    try:
+        completed = subprocess.run(cmd, check=False, capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise KedrError("Не удалось записать cover.jpg.") from exc
+    if completed.returncode != 0 or not dest.is_file():
+        raise KedrError("Не удалось записать cover.jpg.")
+
+
+def _plex_without_shared_library(plex: PlexTarget | None, server_folder: str) -> PlexTarget | None:
+    if plex is None or not plex.library.strip() or not server_folder.strip():
+        return plex
+    library = Path(plex.library).expanduser()
+    server = Path(server_folder).expanduser()
+    try:
+        same = library.resolve() == server.resolve()
+    except OSError:
+        same = library == server
+    if not same:
+        return plex
+    return replace(plex, library="")
+
+
+def _place_server_copy(album_dir: Path, server_folder: str, disc: Disc, area: Area, report: Reporter) -> None:
+    if not server_folder or not server_folder.strip():
+        return
+    try:
+        root = planned_root(server_folder, "Укажите папку сервера.")
+        dest = root / artist_dirname(disc) / album_title(disc, area)
+        if dest.resolve() == album_dir.resolve():
+            report.phase("library", f"Папка сервера: {dest}")
+            return
+        placed = place_library_album(album_dir, dest)
+        report.phase("library", f"Папка сервера: {placed}")
+    except Exception as exc:
+        report.phase("library", f"library: {type(exc).__name__}")
 
 
 def _resolve_cover(disc: Disc, explicit: str, mbid: str) -> Path | None:
@@ -509,6 +593,7 @@ def _materialize(
     report: Reporter,
     stop: threading.Event,
     slot: ProcSlot,
+    settings: EncodeSettings,
 ) -> dict[int, Path]:
     if disc.track_files:
         report.phase("encode", "DSD-файлы уже извлечены")
@@ -521,7 +606,9 @@ def _materialize(
     for track in tracks:
         report.track(track.number, "extracting", 0)
     binary = sacd_extract_path()
-    cmd = [str(binary), "-s", "-c", "-o", str(work), "-i", disc.source]
+    container = "-p" if settings.format == "dff" else "-s"
+    suffix = ".dff" if settings.format == "dff" else ".dsf"
+    cmd = [str(binary), container, "-c", "-o", str(work), "-i", disc.source]
     cmd.append("-2" if area.mode == "stereo" else "-m")
     if len(tracks) != len(area.tracks):
         cmd.extend(["-t", ",".join(str(track.number) for track in tracks)])
@@ -535,9 +622,10 @@ def _materialize(
             report.extract_percent(float(completed.group(1)))
 
     code, tail = run_piped(cmd, on_line, stop, slot, cwd=work)
-    files = [path for path in work.rglob("*") if path.suffix.lower() == ".dsf"]
+    files = [path for path in work.rglob("*") if path.suffix.lower() == suffix]
     if not files:
-        detail = _interesting_error(tail) or "sacd_extract не создал DSF."
+        missing = "sacd_extract не создал DFF." if suffix == ".dff" else "sacd_extract не создал DSF."
+        detail = _interesting_error(tail) or missing
         raise KedrError(detail)
     if code not in (0, None) and len(files) < len(tracks):
         detail = _interesting_error(tail) or f"sacd_extract завершился с кодом {code}."
@@ -555,7 +643,8 @@ def _materialize(
         missing = []
     if missing:
         names = ", ".join(path.name for path in files[:8])
-        raise KedrError(f"Не нашёл DSF для дорожек {missing}. В папке: {names}.")
+        kind = "DFF" if suffix == ".dff" else "DSF"
+        raise KedrError(f"Не нашёл {kind} для дорожек {missing}. В папке: {names}.")
     report.extract_percent(100)
     return by_number
 
@@ -576,10 +665,18 @@ def _encode(
     tags: dict | None = None,
 ) -> None:
     metadata = metadata_for(disc, area, track, settings, extra, tags)
-    if src.suffix.lower() == ".dsf":
-        _relax_dsf_layout(src)
-    tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, src))
-    _encode_with(src, dst, tuned, metadata, track.duration_seconds, track.number, report, stop, slot, cover)
+    if settings.dsd:
+        _write_dsd(src, dst, metadata, track.number, report, stop, cover)
+        return
+    ready = _pcm_source(src, dst)
+    try:
+        if ready.suffix.lower() == ".dsf":
+            _relax_dsf_layout(ready)
+        tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, ready))
+        _encode_with(ready, dst, tuned, metadata, track.duration_seconds, track.number, report, stop, slot, cover)
+    finally:
+        if ready != src:
+            ready.unlink(missing_ok=True)
 
 
 def _encode_slices(
@@ -599,9 +696,17 @@ def _encode_slices(
     tags: dict | None = None,
 ) -> None:
     metadata = metadata_for(disc, area, track, settings, extra, tags, preview=True)
-    tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, src))
     span = sum(length for _start, length in slices)
-    _encode_with(src, dst, tuned, metadata, span, track.number, report, stop, slot, cover, slices=slices)
+    if settings.dsd:
+        _write_dsd(src, dst, metadata, track.number, report, stop, cover, slices=slices)
+        return
+    ready = _pcm_source(src, dst)
+    try:
+        tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, ready))
+        _encode_with(ready, dst, tuned, metadata, span, track.number, report, stop, slot, cover, slices=slices)
+    finally:
+        if ready != src:
+            ready.unlink(missing_ok=True)
 
 
 def _encode_with(
@@ -731,18 +836,54 @@ def _interesting_error(tail: list[str]) -> str:
     return chosen[:240]
 
 
-def _pcm_rate(path: Path) -> int | None:
-    """Частота PCM, которую ffmpeg получит из DSF: в заголовке частота DSD, её делят на 8."""
+def _write_dsd(
+    src: Path,
+    dst: Path,
+    metadata: dict[str, str],
+    number: int,
+    report: Reporter,
+    stop: threading.Event,
+    cover: Path | None,
+    slices: list[tuple[float, float]] | None = None,
+) -> None:
+    if stop.is_set():
+        raise Cancelled()
+    if report.skipping_current():
+        raise TrackSkipped()
+    report.track(number, "encoding", 10)
     try:
-        header = path.read_bytes()[:64]
-    except OSError:
+        remux_file(src, dst, metadata, cover, slices)
+    except KedrError as exc:
+        dst.unlink(missing_ok=True)
+        raise KedrError(f"Дорожка {number}: {exc}") from exc
+    except OSError as exc:
+        dst.unlink(missing_ok=True)
+        raise KedrError(f"Дорожка {number}: не удалось записать DSD.") from exc
+    report.track(number, "encoding", 99)
+
+
+def _pcm_source(src: Path, dst: Path) -> Path:
+    if src.suffix.lower() != ".dff":
+        return src
+    ready = dst.with_name(f".{dst.stem}.src.dsf")
+    remux_file(src, ready)
+    return ready
+
+
+def _pcm_rate(path: Path) -> int | None:
+    """Частота PCM, которую ffmpeg получит из DSD: частоту DSD делят на 8."""
+    rate = dsd_rate(path)
+    if rate is None:
+        try:
+            header = path.read_bytes()[:64]
+        except OSError:
+            return None
+        if len(header) < 60 or not header.startswith(b"DSD "):
+            return None
+        rate = struct.unpack_from("<I", header, 56)[0]
+    if rate < 16:
         return None
-    if len(header) < 60 or not header.startswith(b"DSD "):
-        return None
-    dsd_rate = struct.unpack_from("<I", header, 56)[0]
-    if dsd_rate < 16:
-        return None
-    return dsd_rate // 8
+    return rate // 8
 
 
 def _fit_lowpass(lowpass: int, src: Path) -> int:

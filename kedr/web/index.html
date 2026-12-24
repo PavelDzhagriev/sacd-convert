@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Кедр — SACD в FLAC или MP3</title>
+  <title>Кедр — SACD в FLAC, DSF или DFF</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script src="/i18n.js"></script>
@@ -24,7 +24,10 @@
           <h1>Кедр</h1>
         </div>
       </div>
-      <p id="health" class="health">Проверяю инструменты…</p>
+      <div class="top-tools">
+        <div id="locale" class="locale-switch" role="group" aria-label="Язык"></div>
+        <p id="health" class="health">Проверяю инструменты…</p>
+      </div>
     </header>
 
     <p id="notice" class="notice" hidden></p>
@@ -33,6 +36,7 @@
       <section class="panel library" aria-labelledby="tracks-title">
         <div class="source-row">
           <input id="iso-path" class="path" type="text" spellcheck="false" placeholder="SACD ISO или DSF" aria-label="Путь к файлу" autocomplete="off" data-i18n-placeholder="isoPlaceholder" data-i18n-aria="filePath">
+          <button class="help" type="button" data-help="helpSource" aria-expanded="false" aria-controls="help-pop">?</button>
           <button id="pick-file" class="ghost" type="button" data-i18n="pickFile">Файл</button>
           <button id="pick-shelf" class="ghost" type="button" data-i18n="pickShelf">Полка</button>
           <button id="read-disc" class="primary" type="button" data-i18n="readDisc">Прочитать</button>
@@ -45,7 +49,7 @@
         <div id="areas" class="segment" hidden></div>
         <div class="panel-head split">
           <div>
-            <h2 id="tracks-title" data-i18n="tracksTitle">Дорожки</h2>
+            <h2 id="tracks-title"><span data-i18n="tracksTitle">Дорожки</span> <button class="help" type="button" data-help="helpTracks" aria-expanded="false" aria-controls="help-pop">?</button></h2>
           <p id="tracks-meta">Появятся после чтения диска.</p>
           <p id="queue-hint" class="hint" hidden data-i18n="queueHint">Порядок строк — порядок очереди.</p>
         </div>
@@ -69,57 +73,63 @@
 
       <section class="panel settings" aria-labelledby="pcm-title">
         <div class="settings-body">
-        <div class="panel-head split">
-          <div>
-            <h2 id="pcm-title">FLAC</h2>
-            <p id="pcm-lead">176,4 кГц, 24 бит, срез 40 кГц.</p>
-          </div>
-          <div id="locale" class="segment locale" role="group" aria-label="Язык"></div>
+        <div class="panel-head">
+          <h2 id="pcm-title" data-i18n="outputTitle">Запись</h2>
+          <p id="pcm-lead">176,4 кГц, 24 бит, срез 40 кГц.</p>
         </div>
         <button id="settings-toggle" class="settings-toggle" type="button" hidden>
           <strong id="settings-line"></strong>
           <span id="settings-fold-label"></span>
         </button>
         <fieldset>
-          <legend data-i18n="listen">Куда слушать</legend>
+          <legend><span data-i18n="listen">Куда слушать</span> <button class="help" type="button" data-help="helpListen" aria-expanded="false" aria-controls="help-pop">?</button></legend>
           <div id="listen" class="segment" role="group"></div>
           <p class="hint" data-i18n="listenHint">Профиль подставляет формат. Ниже его можно поправить.</p>
         </fieldset>
         <fieldset id="variant-block" hidden>
-          <legend data-i18n="variant">Вариант</legend>
+          <legend id="variant-legend" data-i18n="variant">Вариант</legend>
           <div id="variant" class="segment" role="group"></div>
         </fieldset>
         <fieldset>
-          <legend data-i18n="format">Формат</legend>
-          <div id="format" class="segment" role="group"></div>
+          <legend><span data-i18n="formatFile">Формат файла</span> <button class="help" type="button" data-help="helpFormat" aria-expanded="false" aria-controls="help-pop">?</button></legend>
+          <div id="format" class="format-groups" role="group"></div>
           <p id="format-hint" class="hint" hidden></p>
         </fieldset>
-        <fieldset>
-          <legend data-i18n="sampleRate">Частота</legend>
+        <fieldset id="rate-block">
+          <legend><span data-i18n="sampleRate">Частота</span> <button class="help" type="button" data-help="helpRate" aria-expanded="false" aria-controls="help-pop">?</button></legend>
           <div id="rate" class="segment" role="group"></div>
         </fieldset>
         <fieldset id="bits-block">
-          <legend data-i18n="bitDepth">Разрядность</legend>
+          <legend><span data-i18n="bitDepth">Разрядность</span> <button class="help" type="button" data-help="helpBits" aria-expanded="false" aria-controls="help-pop">?</button></legend>
           <div id="bits" class="segment" role="group"></div>
         </fieldset>
         <fieldset id="bitrate-block" hidden>
           <legend data-i18n="bitrate">Битрейт, кбит/с</legend>
           <div id="bitrate" class="segment" role="group"></div>
         </fieldset>
-        <fieldset>
-          <legend data-i18n="lowpass">Срез шума</legend>
+        <fieldset id="lowpass-block">
+          <legend><span data-i18n="lowpass">Срез шума</span> <button class="help" type="button" data-help="helpLowpass" aria-expanded="false" aria-controls="help-pop">?</button></legend>
           <div id="lowpass" class="segment" role="group"></div>
         </fieldset>
         <label id="compression-block" class="field">
-          <span><span data-i18n="compression">Сжатие FLAC</span> <strong id="compression-label">8</strong></span>
+          <span><span data-i18n="compression">Сжатие FLAC</span> <strong id="compression-label">8</strong> <button class="help" type="button" data-help="helpCompression" aria-expanded="false" aria-controls="help-pop">?</button></span>
           <input id="compression" type="range" min="0" max="8" step="1" value="8">
         </label>
+        <p class="section-label" data-i18n="metaSection">Папка и теги</p>
         <label class="field" id="out-field">
-          <span data-i18n="saveTo">Куда сохранить</span>
+          <span><span data-i18n="saveTo">Куда сохранить</span> <button class="help" type="button" data-help="helpSave" aria-expanded="false" aria-controls="help-pop">?</button></span>
           <div class="source-row">
             <input id="out-path" class="path" type="text" spellcheck="false" placeholder="Выберите папку" aria-label="Папка для альбомов" autocomplete="off" data-i18n-placeholder="outPlaceholder" data-i18n-aria="folderPath">
             <button id="pick-folder" class="ghost" type="button" data-i18n="pickFolder">Папка</button>
           </div>
+        </label>
+        <label class="field" id="server-folder-field">
+          <span><span data-i18n="serverFolder">Папка сервера</span> <button class="help" type="button" data-help="helpServerFolder" aria-expanded="false" aria-controls="help-pop">?</button></span>
+          <div class="source-row">
+            <input id="server-folder" class="path" type="text" spellcheck="false" placeholder="Папка сервера" aria-label="Папка сервера" autocomplete="off" data-i18n-placeholder="serverFolderPlaceholder" data-i18n-aria="serverFolderPath">
+            <button id="pick-server-folder" class="ghost" type="button" data-i18n="pickFolder">Папка</button>
+          </div>
+          <p class="hint" data-i18n="serverFolderHint">Если путь задан, альбом копируется сюда как Исполнитель/Альбом, с дорожками «01 - Название» и cover.jpg. Сервер на этом шаге не вызывается. На локальном диске Roon подхватит альбом сразу. На NAS/SMB — после следующего автопересканирования (может занять часы). Ручной путь в Roon: Settings → Storage → три точки у папки → Force Rescan.</p>
         </label>
         <label class="field">
           <span data-i18n="tagArtist">Исполнитель</span>
@@ -130,7 +140,7 @@
           <input id="tag-album" type="text" spellcheck="false" autocomplete="off">
         </label>
         <label class="field">
-          <span data-i18n="cover">Обложка</span>
+          <span><span data-i18n="cover">Обложка</span> <button class="help" type="button" data-help="helpCover" aria-expanded="false" aria-controls="help-pop">?</button></span>
           <div class="source-row">
             <input id="cover-path" class="path" type="text" spellcheck="false" placeholder="cover.jpg" autocomplete="off" data-i18n-placeholder="coverPlaceholder" data-i18n-aria="coverPath">
             <button id="pick-cover" class="ghost" type="button" data-i18n="pickCover">Обложка</button>
@@ -139,8 +149,42 @@
         <label class="check-all musicbrainz">
           <input id="musicbrainz" type="checkbox">
           <span data-i18n="musicbrainz">Дополнить пустые теги из MusicBrainz</span>
+          <button class="help" type="button" data-help="helpMusicbrainz" aria-expanded="false" aria-controls="help-pop">?</button>
         </label>
         <p id="musicbrainz-hint" class="hint" hidden data-i18n="musicbrainzHint">Файлы не отправляются. Запрос в MusicBrainz уходит только с включённой галочкой.</p>
+        <p class="section-label" data-i18n="serverSection">Сервер</p>
+        <label class="field">
+          <span><span data-i18n="serverKind">Куда сообщать после записи</span> <button class="help" type="button" data-help="helpServer" aria-expanded="false" aria-controls="help-pop">?</button></span>
+          <select id="server-kind">
+            <option value="none" data-i18n="serverNone">Нет</option>
+            <option value="plex" data-i18n="serverPlex">Plex</option>
+            <option value="roon" data-i18n="serverRoon">Roon</option>
+          </select>
+        </label>
+        <div id="plex-fields" hidden>
+          <label class="field">
+            <span data-i18n="plexHost">Хост</span>
+            <input id="plex-host" type="text" spellcheck="false" autocomplete="off" value="127.0.0.1">
+          </label>
+          <label class="field">
+            <span data-i18n="plexPort">Порт</span>
+            <input id="plex-port" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" value="32400">
+          </label>
+          <div class="field">
+            <span><span data-i18n="plexSection">Ключ секции</span> <button class="help" type="button" data-help="helpPlex" aria-expanded="false" aria-controls="help-pop">?</button></span>
+            <div class="source-row">
+              <input id="plex-section" type="text" spellcheck="false" autocomplete="off" data-i18n-aria="plexSection">
+              <button id="plex-find-sections" class="ghost" type="button" data-i18n="plexFindSections">Найти секции</button>
+            </div>
+            <div id="plex-section-list" class="plex-sections" hidden></div>
+            <p id="plex-section-error" class="hint bad" hidden></p>
+          </div>
+          <label class="field">
+            <span data-i18n="plexToken">Токен</span>
+            <input id="plex-token" type="password" spellcheck="false" autocomplete="off">
+          </label>
+          <p class="hint" data-i18n="plexHint">Значения уходят только в ядро Кедра. Если Plex не ответит, альбом останется на диске.</p>
+        </div>
         <p id="preview" class="preview"></p>
         <p id="estimate" class="hint"></p>
         </div>
@@ -149,6 +193,7 @@
           <p id="convert-why" class="convert-why" hidden></p>
           <button id="open-result" class="primary wide" type="button" hidden data-i18n="reveal">Открыть папку</button>
           <button id="check" class="ghost" type="button" disabled data-i18n="check">Проверить и оценить</button>
+          <button class="help" type="button" data-help="helpCheck" aria-expanded="false" aria-controls="help-pop">?</button>
           <button id="pause" class="ghost" type="button" hidden data-i18n="pause">Пауза</button>
           <button id="cancel" class="ghost" type="button" hidden data-i18n="cancel">Остановить</button>
           <button id="convert" class="primary wide" type="button" disabled>Преобразовать в FLAC</button>
@@ -181,6 +226,7 @@
       </label>
     </footer>
   </div>
+  <div id="help-pop" class="help-pop" role="tooltip" hidden></div>
   <script src="/spectrum.js"></script>
   <script src="/app.js"></script>
 </body>

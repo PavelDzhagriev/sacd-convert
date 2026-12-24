@@ -102,7 +102,7 @@ def _zenity(kind: str, locale: str) -> str | None:
         cmd.extend(["--file-filter=JPEG, PNG | *.jpg *.jpeg *.png *.JPG *.JPEG *.PNG"])
     else:
         label = _PROMPTS[locale]["filter"]
-        cmd.extend([f"--file-filter={label} | *.iso *.ISO *.dsf *.DSF"])
+        cmd.extend([f"--file-filter={label} | *.iso *.ISO *.dsf *.DSF *.dff *.DFF"])
     completed = subprocess.run(cmd, check=False, capture_output=True, text=True)
     path = (completed.stdout or "").strip()
     if completed.returncode != 0 or not path:

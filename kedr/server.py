@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
@@ -15,11 +16,13 @@ from kedr.artwork import allowed
 from kedr.check import dry_run
 from kedr.dialogs import DialogUnavailable, choose, reveal
 from kedr.jobs import JobStore, launch, launch_batch, launch_preview
-from kedr.models import EncodeSettings, KedrError
+from kedr.library import list_plex_sections, target_from_payload
+from kedr.dsd import remux_file
+from kedr.models import FORMAT_ERROR, OUTPUT_FORMATS, EncodeSettings, KedrError
 from kedr.probe import describe, probe
 from kedr.profiles import grouped
 from kedr.shelf import estimate_shelf
-from kedr.tools import ffmpeg_has_aac, ffmpeg_has_lame, ffmpeg_has_opus, ffmpeg_has_soxr, ffprobe_path, find_tool, tool_version, utf8_env
+from kedr.tools import ffmpeg_has_aac, ffmpeg_has_lame, ffmpeg_has_opus, ffmpeg_has_soxr, ffmpeg_path, ffprobe_path, find_tool, tool_version, utf8_env
 
 WEB = Path(__file__).resolve().parent / "web"
 FILES = {
@@ -67,6 +70,7 @@ def _sample_rate(path: Path) -> int:
 
 
 _RATES: dict[tuple[str, int], int] = {}
+_LISTEN: dict[tuple[str, int], Path] = {}
 
 
 def _cached_rate(path: Path) -> int:
@@ -150,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
                     _settings(payload),
                     str(payload.get("mode") or "stereo"),
                     _tracks(payload.get("tracks")),
+                    str(payload.get("server_folder") or ""),
+                    str(payload.get("cover") or ""),
                 ))
                 return
             if path == "/api/batch":
@@ -172,6 +178,19 @@ class Handler(BaseHTTPRequestHandler):
                     musicbrainz=bool(payload.get("musicbrainz")),
                 )
                 self._json(200, job.snapshot())
+                return
+            if path == "/api/plex/sections":
+                try:
+                    port = int(payload.get("port") or 32400)
+                except (TypeError, ValueError) as exc:
+                    raise KedrError("Проверьте числа в настройках.") from exc
+                self._json(200, {
+                    "sections": list_plex_sections(
+                        str(payload.get("host") or ""),
+                        port,
+                        str(payload.get("token") or ""),
+                    )
+                })
                 return
             if path == "/api/dialog":
                 self._json(200, _dialog(str(payload.get("kind", "")), str(payload.get("locale") or "")))
@@ -287,10 +306,15 @@ class Handler(BaseHTTPRequestHandler):
             ".aac": "audio/aac",
             ".wav": "audio/wav",
         }
+        try:
+            playable = _listen_file(file)
+        except KedrError as exc:
+            self._json(500, {"error": str(exc)})
+            return
         self._send_file(
-            file,
-            kind.get(file.suffix.lower(), "application/octet-stream"),
-            {"X-Sample-Rate": str(_cached_rate(file))},
+            playable,
+            kind.get(playable.suffix.lower(), "application/octet-stream"),
+            {"X-Sample-Rate": str(_cached_rate(playable))},
         )
 
     def _send_file(self, path: Path, content_type: str, headers: dict | None = None) -> None:
@@ -435,6 +459,8 @@ def _convert_kwargs(payload: dict) -> dict:
         "tags": _tags(payload.get("tags")),
         "musicbrainz": bool(payload.get("musicbrainz")),
         "profile": str(payload.get("profile") or ""),
+        "plex": target_from_payload(payload.get("plex") if isinstance(payload.get("plex"), dict) else None),
+        "server_folder": str(payload.get("server_folder") or ""),
     }
 
 
@@ -449,10 +475,54 @@ def _tags(value) -> dict | None:
     return tags or None
 
 
+def _listen_file(path: Path) -> Path:
+    suffix = path.suffix.lower()
+    if suffix not in {".dsf", ".dff"}:
+        return path
+    key = (str(path), path.stat().st_mtime_ns)
+    cached = _LISTEN.get(key)
+    if cached is not None and cached.is_file():
+        return cached
+    folder = Path(tempfile.gettempdir()) / "kedr-listen"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{path.stem}-{key[1]}.flac"
+    source = path
+    temporary: Path | None = None
+    if suffix == ".dff":
+        temporary = folder / f"{path.stem}-{key[1]}.dsf"
+        remux_file(path, temporary)
+        source = temporary
+    cmd = [
+        str(ffmpeg_path()),
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(source),
+        "-c:a",
+        "flac",
+        str(target),
+    ]
+    try:
+        completed = subprocess.run(cmd, check=False, capture_output=True, env=utf8_env(), timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        target.unlink(missing_ok=True)
+        raise KedrError("Не удалось подготовить DSD для прослушивания.") from exc
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    if completed.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
+        target.unlink(missing_ok=True)
+        raise KedrError("Не удалось подготовить DSD для прослушивания.")
+    _LISTEN[key] = target
+    return target
+
+
 def _settings(payload: dict) -> EncodeSettings:
     fmt = str(payload.get("format") or "flac")
-    if fmt not in ("flac", "mp3", "opus", "aac"):
-        raise KedrError("Формат: FLAC, MP3, Opus или AAC.")
+    if fmt not in OUTPUT_FORMATS:
+        raise KedrError(FORMAT_ERROR)
     rate = payload.get("rate")
     lowpass = payload.get("lowpass")
     if rate is None:

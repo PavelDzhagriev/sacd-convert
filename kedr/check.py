@@ -6,9 +6,11 @@ import shutil
 import struct
 from pathlib import Path
 
+from kedr.dsd import read_dsd
 from kedr.models import Area, Disc, EncodeSettings, KedrError, Track
-from kedr.naming import format_bytes
+from kedr.naming import album_dirname, album_title, artist_dirname, format_bytes, plex_track_filename, track_filename, unused_name
 from kedr.probe import probe
+from kedr.tags import local_cover
 
 
 def estimate_bytes(settings: EncodeSettings, seconds: float, channels: int) -> int:
@@ -16,6 +18,8 @@ def estimate_bytes(settings: EncodeSettings, seconds: float, channels: int) -> i
         return 0
     if settings.lossy:
         return int(seconds * settings.bitrate * 1000 / 8)
+    if settings.dsd:
+        return int(seconds * 2_822_400 / 8 * max(1, channels))
     return int(seconds * settings.rate * (settings.bits / 8) * max(1, channels) * 0.62)
 
 
@@ -54,6 +58,8 @@ def dry_run(
     settings: EncodeSettings,
     mode: str,
     numbers: list[int] | None,
+    server_folder: str = "",
+    cover: str = "",
 ) -> dict:
     settings.validate()
     disc = probe(source)
@@ -61,7 +67,7 @@ def dry_run(
     tracks = _pick(area, numbers)
     if settings.lossy and area.channels > 2:
         raise KedrError("MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.")
-    return inspect(disc, area, tracks, settings, output_dir)
+    return inspect(disc, area, tracks, settings, output_dir, server_folder, cover)
 
 
 def _pick(area: Area, numbers: list[int] | None) -> list[Track]:
@@ -90,10 +96,12 @@ def inspect(
     tracks: list[Track],
     settings: EncodeSettings,
     output_dir: str,
+    server_folder: str = "",
+    cover: str = "",
 ) -> dict:
     warnings: list[str] = []
     if disc.kind != "iso":
-        warnings.extend(dsf_warnings(Path(disc.source)))
+        warnings.extend(source_warnings(Path(disc.source)))
     for track in tracks:
         if track.duration_seconds <= 0:
             warnings.append(f"Дорожка {track.number}: нулевая длина.")
@@ -103,6 +111,19 @@ def inspect(
     free = shutil.disk_usage(anchor).free if anchor else 0
     if anchor and estimate > free:
         warnings.append("Свободного места меньше, чем займёт результат.")
+    picture = planned_cover(disc.source, cover)
+    files = album_files(tracks, settings, picture is not None)
+    album_dir = planned_album_dir(output_dir, disc, area, "Укажите папку, куда сохранить файлы.")
+    server_dir = ""
+    server_files: list[str] = []
+    if server_folder.strip():
+        server_dir = str(planned_plex_dir(server_folder, disc, area, "Укажите папку сервера."))
+        server_files = plex_album_files(tracks, settings, picture is not None)
+        server_anchor = _anchor(server_folder)
+        if server_anchor and estimate > shutil.disk_usage(server_anchor).free:
+            warnings.append("В папке сервера свободного места меньше, чем займёт результат.")
+    if server_dir and picture is None:
+        warnings.append("Обложки нет: cover.jpg рядом с альбомом не появится.")
     summary = (
         f"Будет преобразовано {len(tracks)} дор., около {format_bytes(estimate)}. "
         f"Подозрительных файлов: {len(warnings)}."
@@ -114,12 +135,93 @@ def inspect(
         "free_bytes": free,
         "warnings": warnings,
         "summary": summary,
+        "album_dir": str(album_dir),
+        "server_dir": server_dir,
+        "files": files,
+        "server_files": server_files,
+        "cover": str(picture) if picture else "",
+        "dry_run": True,
     }
+
+
+def planned_album_dir(root: str, disc: Disc, area: Area, missing: str) -> Path:
+    folder = planned_root(root, missing)
+    return folder / unused_name(folder, album_dirname(disc, area))
+
+
+def planned_plex_dir(root: str, disc: Disc, area: Area, missing: str) -> Path:
+    artist = planned_root(root, missing) / artist_dirname(disc)
+    return artist / unused_name(artist, album_title(disc, area))
+
+
+def planned_root(raw: str, missing: str) -> Path:
+    if not raw or not raw.strip():
+        raise KedrError(missing)
+    path = Path(raw.strip()).expanduser()
+    if path.exists() and not path.is_dir():
+        raise KedrError("Папка назначения оказалась файлом.")
+    return path.resolve()
+
+
+def planned_cover(source: str, explicit: str) -> Path | None:
+    if explicit.strip():
+        path = Path(explicit.strip()).expanduser().resolve()
+        if not path.is_file():
+            raise KedrError(f"Обложка не найдена: {path}")
+        if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+            raise KedrError("Обложка: JPEG или PNG.")
+        return path
+    return local_cover(Path(source))
+
+
+def album_files(tracks: list[Track], settings: EncodeSettings, has_cover: bool) -> list[str]:
+    names = [track_filename(track.number, track.title, settings.suffix) for track in tracks]
+    if has_cover:
+        names.append("cover.jpg")
+    names.append("levels.txt")
+    return names
+
+
+def plex_album_files(tracks: list[Track], settings: EncodeSettings, has_cover: bool) -> list[str]:
+    names = [plex_track_filename(track.number, track.title, settings.suffix) for track in tracks]
+    if has_cover:
+        names.append("cover.jpg")
+    names.append("levels.txt")
+    return names
+
+
+def plan_disc(
+    disc: Disc,
+    output_dir: str,
+    settings: EncodeSettings,
+    mode: str,
+    server_folder: str = "",
+    cover: str = "",
+) -> dict:
+    area = disc.areas[0] if disc.kind != "iso" else disc.area(mode)
+    tracks = list(area.tracks)
+    if not tracks:
+        raise KedrError("Не выбрано ни одной дорожки.")
+    return inspect(disc, area, tracks, settings, output_dir, server_folder, cover)
+
+
+def plan_lines(report: dict) -> list[str]:
+    lines = ["Проверка, без записи.", f"Локальная папка: {report['album_dir']}"]
+    if report.get("server_dir"):
+        lines.append(f"Папка сервера: {report['server_dir']}")
+        lines.append("Файлы:")
+        lines.extend(f"  {name}" for name in report.get("server_files") or [])
+        return lines
+    lines.append("Файлы:")
+    lines.extend(f"  {name}" for name in report.get("files") or [])
+    return lines
 
 
 def verify_output(path: Path, settings: EncodeSettings, expected: float) -> str | None:
     if not path.is_file() or path.stat().st_size < 32:
         return "Файл пустой или не записался."
+    if settings.dsd:
+        return _verify_dsd(path, settings, expected)
     try:
         info = _probe(path)
     except KedrError as exc:
@@ -138,6 +240,28 @@ def verify_output(path: Path, settings: EncodeSettings, expected: float) -> str 
         if got <= 0 or abs(got - expected) > max(0.75, expected * 0.05):
             return "Длина файла не сходится с дорожкой."
     return None
+
+
+def _verify_dsd(path: Path, settings: EncodeSettings, expected: float) -> str | None:
+    if path.suffix.lower() != f".{settings.suffix}":
+        return f"Ожидался {settings.label}, получился другой кодек."
+    try:
+        track = read_dsd(path)
+    except KedrError as exc:
+        return str(exc)
+    if expected > 0.5 and (track.seconds <= 0 or abs(track.seconds - expected) > max(0.75, expected * 0.05)):
+        return "Длина файла не сходится с дорожкой."
+    return None
+
+
+def source_warnings(path: Path) -> list[str]:
+    if path.suffix.lower() == ".dff":
+        try:
+            read_dsd(path)
+        except KedrError as exc:
+            return [str(exc)]
+        return []
+    return dsf_warnings(path)
 
 
 def _anchor(raw: str) -> Path | None:
