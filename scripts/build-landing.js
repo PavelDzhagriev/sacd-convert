@@ -118,6 +118,9 @@ function applyHead(html, locale) {
 function applyAssets(html, locale) {
   const prefix = assetPrefix(locale);
   html = html.replace(/href="(?:\.\.\/)?landing\.css\?v=\d+"/, `href="${prefix}landing.css?v=${ASSET_VERSION.css}"`);
+  html = html.replace(/href="(?:\.\.\/)?favicon\.svg"/, `href="${prefix}favicon.svg"`);
+  html = html.replace(/href="(?:\.\.\/)?favicon\.ico"/, `href="${prefix}favicon.ico"`);
+  html = html.replace(/href="(?:\.\.\/)?apple-touch-icon\.png"/, `href="${prefix}apple-touch-icon.png"`);
   html = html.replace(/src="(?:\.\.\/)?window\.png\?v=3"/, `src="${prefix}window.png?v=3"`);
   html = html.replace(/src="(?:\.\.\/)?spectrum\.png"/, `src="${prefix}spectrum.png"`);
   html = html.replace(/src="(?:\.\.\/)?player\.png"/, `src="${prefix}player.png"`);
