@@ -6,8 +6,20 @@
   <title>Кедр — конвертер SACD в FLAC, DSF и DFF</title>
   <meta name="description" content="Кедр переводит SACD ISO, DSF и DFF в FLAC, Opus, AAC, MP3 или исходный DSD. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.">
   <link rel="canonical" href="https://kedr-sacd.ru/">
+  <link rel="alternate" hreflang="ru" href="https://kedr-sacd.ru/">
+  <link rel="alternate" hreflang="en" href="https://kedr-sacd.ru/en/">
+  <link rel="alternate" hreflang="de" href="https://kedr-sacd.ru/de/">
+  <link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/">
+  <link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/">
+  <link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
   <meta property="og:url" content="https://kedr-sacd.ru/">
   <meta property="og:title" content="Кедр — конвертер SACD в FLAC, DSF и DFF">
   <meta property="og:description" content="Кедр переводит SACD ISO, DSF и DFF в FLAC, Opus, AAC, MP3 или исходный DSD. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.">
@@ -20,10 +32,15 @@
   <meta name="twitter:image:alt" content="Окно Кедра: альбом, запись в DSF, спектр дорожки и плеер внизу">
   <meta name="yandex-verification" content="897a7239f3993282" />
   <meta name="google-site-verification" content="SQX3LcZjY5g0e_ATtOFMXVs0nUo5fDm6hn5O2OElpEY">
-  <link rel="stylesheet" href="landing.css?v=9">
+  <link rel="stylesheet" href="landing.css?v=13">
 </head>
 <body>
-  <p class="topbar">Файлы не отправляются. Телеметрии нет. <a href="#safe">Почему это безопасно</a></p>
+  <p class="lang-suggest" data-lang-suggest hidden>
+    <span data-lang-suggest-text></span>
+    <a data-lang-suggest-open href="#"></a>
+    <button type="button" data-lang-suggest-stay></button>
+  </p>
+  <p class="topbar"><span data-i18n="topbar">Файлы не отправляются. Телеметрии нет.</span> <a href="#safe" data-i18n="topbarSafe">Почему это безопасно</a></p>
 
   <header class="site-header">
     <div class="wrap bar">
@@ -37,41 +54,60 @@
         </svg>
         Кедр
       </a>
-      <nav aria-label="Разделы">
-        <a href="#start">Старт</a>
-        <a href="#perks">Возможности</a>
-        <a href="#safe">Безопасность</a>
-        <a href="#faq">Вопросы</a>
+      <nav aria-label="Разделы" data-i18n-aria="navAria">
+        <a href="#start" data-i18n="navStart">Старт</a>
+        <a href="#perks" data-i18n="navPerks">Возможности</a>
+        <a href="#safe" data-i18n="navSafe">Безопасность</a>
+        <a href="#faq" data-i18n="navFaq">Вопросы</a>
         <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
       </nav>
-      <a class="btn primary nav-cta" href="#download">Скачать</a>
+      <div class="lang" data-lang>
+        <button class="lang-btn" type="button" data-lang-button aria-haspopup="listbox" aria-expanded="false" aria-label="Язык">
+          <svg class="lang-globe" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <ellipse cx="10" cy="10" rx="3.2" ry="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M3.2 10h13.6M4.4 6.4h11.2M4.4 13.6h11.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span data-lang-current>Русский</span>
+        </button>
+        <div class="lang-menu" data-lang-menu role="listbox" hidden>
+          <a class="lang-option" role="option" href="./" hreflang="ru" lang="ru" data-lang-option="ru" aria-current="page">Русский</a>
+          <a class="lang-option" role="option" href="en/" hreflang="en" lang="en" data-lang-option="en">English</a>
+          <a class="lang-option" role="option" href="de/" hreflang="de" lang="de" data-lang-option="de">Deutsch</a>
+          <a class="lang-option" role="option" href="fr/" hreflang="fr" lang="fr" data-lang-option="fr">Français</a>
+          <a class="lang-option" role="option" href="es/" hreflang="es" lang="es" data-lang-option="es">Español</a>
+          <a class="lang-option" role="option" href="pt/" hreflang="pt" lang="pt" data-lang-option="pt">Português</a>
+        </div>
+      </div>
+      <a class="btn primary nav-cta" href="#download" data-i18n="download">Скачать</a>
     </div>
   </header>
 
   <main id="top">
     <section class="wrap hero">
       <div class="hero-copy">
-        <p class="eyebrow">Конвертер Super Audio CD</p>
-        <h1>Кедр переводит<br><span class="hl">SACD в FLAC, DSF или DFF</span></h1>
-        <p class="lead">Для macOS и Windows, есть командная строка. На входе ISO, DSF или DFF. Профиль ставит FLAC, Opus или исходный DSD. По готовой дорожке Кедр строит спектр и даёт её послушать.</p>
+        <p class="eyebrow" data-i18n="eyebrowHero">Конвертер Super Audio CD</p>
+        <h1><span data-i18n="heroTitle">Кедр переводит</span><br><span class="hl" data-i18n="heroHighlight">SACD в FLAC, DSF или DFF</span></h1>
+        <p class="lead" data-i18n="heroLead">Для macOS и Windows, есть командная строка. На входе ISO, DSF или DFF. Профиль ставит FLAC, Opus или исходный DSD. По готовой дорожке Кедр строит спектр и даёт её послушать.</p>
         <div class="actions" id="download">
-          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg">Скачать для macOS</a>
-          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe">Скачать для Windows</a>
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg" data-i18n="downloadMac">Скачать для macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="downloadWin">Скачать для Windows</a>
         </div>
-        <p class="aside">Версия 2.1.0. Не открывается на Mac? <a href="#faq">Как запустить</a></p>
+        <p class="aside"><span data-i18n="versionAside">Версия 2.1.0. Не открывается на Mac?</span> <a href="#faq" data-i18n="howToOpen">Как запустить</a></p>
       </div>
       <figure class="frame">
         <img
           src="window.png?v=3"
           width="1532"
           height="1102"
-          alt="Окно Кедра: Countdown to Extinction, запись в DSF, спектр дорожки Symphony of Destruction и плеер">
+          alt="Окно Кедра: Countdown to Extinction, запись в DSF, спектр дорожки Symphony of Destruction и плеер"
+          data-i18n-alt="windowAlt">
       </figure>
     </section>
 
-    <section class="strip" aria-label="Форматы и системы">
+    <section class="strip" aria-label="Форматы и системы" data-i18n-aria="stripAria">
       <div class="wrap strip-row">
-        <p>На входе образ или DSD, на выходе музыка</p>
+        <p data-i18n="stripText">На входе образ или DSD, на выходе музыка</p>
         <ul>
           <li>ISO</li>
           <li>DSF</li>
@@ -89,23 +125,23 @@
     <section class="wrap block" aria-labelledby="start">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Быстрый старт</p>
-          <h2 id="start">Три шага от образа<br>к папке с музыкой</h2>
+          <p class="eyebrow" data-i18n="startEyebrow">Быстрый старт</p>
+          <h2 id="start" data-i18n="startTitle">Три шага от образа<br>к папке с музыкой</h2>
         </div>
-        <a class="btn primary" href="#download">Скачать сборку</a>
+        <a class="btn primary" href="#download" data-i18n="downloadBuild">Скачать сборку</a>
       </div>
       <ol class="steps">
         <li>
           <span class="num">01</span>
-          <h3>Скачайте сборку для macOS или Windows.</h3>
+          <h3 data-i18n="step1">Скачайте сборку для macOS или Windows.</h3>
         </li>
         <li>
           <span class="num">02</span>
-          <h3>Откройте SACD ISO, файл .dsf или .dff.</h3>
+          <h3 data-i18n="step2">Откройте SACD ISO, файл .dsf или .dff.</h3>
         </li>
         <li>
           <span class="num">03</span>
-          <h3>Выберите, куда слушать, и папку. По готовой дорожке спектр и плеер уже в окне.</h3>
+          <h3 data-i18n="step3">Выберите, куда слушать, и папку. По готовой дорожке спектр и плеер уже в окне.</h3>
         </li>
       </ol>
     </section>
@@ -113,27 +149,27 @@
     <section class="wrap block" aria-labelledby="perks">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Возможности</p>
-          <h2 id="perks">Всё нужное для диска,<br><span class="hl">без лишнего</span></h2>
+          <p class="eyebrow" data-i18n="perksEyebrow">Возможности</p>
+          <h2 id="perks" data-i18n="perksTitle">Всё нужное для диска,<br><span class="hl">без лишнего</span></h2>
         </div>
       </div>
-      <p class="lead perks-lead">Hi-Fi — FLAC 24/96 или 16/44,1. Телефон — Opus 320 или AAC 256. Архив — FLAC 24/352,8. Исходный DSD пишется в DSF или DFF, без перевода в PCM. Ниже профиль можно поправить.</p>
+      <p class="lead perks-lead" data-i18n="perksLead">Hi-Fi — FLAC 24/96 или 16/44,1. Телефон — Opus 320 или AAC 256. Архив — FLAC 24/352,8. Исходный DSD пишется в DSF или DFF, без перевода в PCM. Ниже профиль можно поправить.</p>
       <ul class="perks">
         <li class="featured">
-          <h3>Спектр по каждой готовой дорожке.</h3>
-          <p>Ось линейная, до половины частоты файла. Под курсором — время, частота и уровень. Картинка на диск не пишется: счёт идёт вторым потоком, пока пишется следующая дорожка.</p>
+          <h3 data-i18n="perk1Title">Спектр по каждой готовой дорожке.</h3>
+          <p data-i18n="perk1Text">Ось линейная, до половины частоты файла. Под курсором — время, частота и уровень. Картинка на диск не пишется: счёт идёт вторым потоком, пока пишется следующая дорожка.</p>
         </li>
         <li>
-          <h3>Плеер внизу окна.</h3>
-          <p>Пуск и пауза, соседние дорожки, место в записи и громкость. Полоса остаётся, даже если спектр закрыт.</p>
+          <h3 data-i18n="perk2Title">Плеер внизу окна.</h3>
+          <p data-i18n="perk2Text">Пуск и пауза, соседние дорожки, место в записи и громкость. Полоса остаётся, даже если спектр закрыт.</p>
         </li>
         <li>
-          <h3>Полка, очередь и фрагмент на 30 секунд.</h3>
-          <p>Несколько альбомов идут по очереди. Дорожку можно подвинуть, пропустить или поставить на паузу. Фрагмент пишется отдельным файлом, с теми же тегами и пометкой Kedr preview.</p>
+          <h3 data-i18n="perk3Title">Полка, очередь и фрагмент на 30 секунд.</h3>
+          <p data-i18n="perk3Text">Несколько альбомов идут по очереди. Дорожку можно подвинуть, пропустить или поставить на паузу. Фрагмент пишется отдельным файлом, с теми же тегами и пометкой Kedr preview.</p>
         </li>
         <li>
-          <h3>Теги, обложка и громкость без перезаписи сэмплов.</h3>
-          <p>Своё имя важнее автозаполнения. ReplayGain пишется в FLAC из одного измерения. Для MP3, Opus, AAC, DSF и DFF те же числа лежат в levels.txt.</p>
+          <h3 data-i18n="perk4Title">Теги, обложка и громкость без перезаписи сэмплов.</h3>
+          <p data-i18n="perk4Text">Своё имя важнее автозаполнения. ReplayGain пишется в FLAC из одного измерения. Для MP3, Opus, AAC, DSF и DFF те же числа лежат в levels.txt.</p>
         </li>
       </ul>
       <div class="shots">
@@ -143,9 +179,10 @@
               src="spectrum.png"
               width="670"
               height="236"
-              alt="Спектр Symphony of Destruction: музыка ниже линии 40 кГц, бегунок на 1:42">
+              alt="Спектр Symphony of Destruction: музыка ниже линии 40 кГц, бегунок на 1:42"
+              data-i18n-alt="spectrumAlt">
           </div>
-          <figcaption class="caption">Symphony of Destruction, бегунок на 1:42. Линия 40 кГц — срез шума, ниже него музыка. Щелчок ставит бегунок.</figcaption>
+          <figcaption class="caption" data-i18n="spectrumCaption">Symphony of Destruction, бегунок на 1:42. Линия 40 кГц — срез шума, ниже него музыка. Щелчок ставит бегунок.</figcaption>
         </figure>
         <figure class="shot player-shot">
           <div class="frame">
@@ -153,16 +190,17 @@
               src="player.png"
               width="1038"
               height="80"
-              alt="Плеер Кедра: Symphony of Destruction, 1:42 из 4:03, громкость и соседние дорожки">
+              alt="Плеер Кедра: Symphony of Destruction, 1:42 из 4:03, громкость и соседние дорожки"
+              data-i18n-alt="playerAlt">
           </div>
-          <figcaption class="caption">Плеер не закрывается вместе со спектром. Громкость запоминается.</figcaption>
+          <figcaption class="caption" data-i18n="playerCaption">Плеер не закрывается вместе со спектром. Громкость запоминается.</figcaption>
         </figure>
       </div>
     </section>
 
     <section class="wrap block hub-block" aria-labelledby="flow">
-      <p class="eyebrow">Путь файла</p>
-      <h2 id="flow">Из DSD <span class="hl">в файлы</span></h2>
+      <p class="eyebrow" data-i18n="flowEyebrow">Путь файла</p>
+      <h2 id="flow" data-i18n="flowTitle">Из DSD <span class="hl">в файлы</span></h2>
       <div class="hub">
         <p class="hub-core">DSD</p>
         <ul>
@@ -172,22 +210,22 @@
           <li>Opus</li>
         </ul>
       </div>
-      <p class="lead center">Кедр читает ISO, DSF или DFF на этом компьютере и пишет папку <span class="nowrap">«Исполнитель — Альбом»</span>.</p>
+      <p class="lead center" data-i18n="flowLead">Кедр читает ISO, DSF или DFF на этом компьютере и пишет папку <span class="nowrap">«Исполнитель — Альбом»</span>.</p>
     </section>
 
-    <section class="stats" aria-label="Коротко о сборке">
+    <section class="stats" aria-label="Коротко о сборке" data-i18n-aria="statsAria">
       <ul class="wrap stats-row">
         <li>
           <strong>DSF · DFF</strong>
-          <span>исходный DSD без перевода в PCM</span>
+          <span data-i18n="stat1">исходный DSD без перевода в PCM</span>
         </li>
         <li>
           <strong>macOS · Windows</strong>
-          <span>готовые сборки и командная строка</span>
+          <span data-i18n="stat2">готовые сборки и командная строка</span>
         </li>
         <li>
           <strong>0</strong>
-          <span>телеметрии и аккаунтов</span>
+          <span data-i18n="stat3">телеметрии и аккаунтов</span>
         </li>
       </ul>
     </section>
@@ -195,22 +233,22 @@
     <section class="wrap block" aria-labelledby="safe">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Почему безопасно</p>
-          <h2 id="safe">Диск не уходит<br>с компьютера</h2>
+          <p class="eyebrow" data-i18n="safeEyebrow">Почему безопасно</p>
+          <h2 id="safe" data-i18n="safeTitle">Диск не уходит<br>с компьютера</h2>
         </div>
       </div>
       <ul class="safe">
         <li>
-          <h3>Лицензия MIT</h3>
-          <p>Исходный код открыт, программу можно ставить и читать.</p>
+          <h3 data-i18n="safe1Title">Лицензия MIT</h3>
+          <p data-i18n="safe1Text">Исходный код открыт, программу можно ставить и читать.</p>
         </li>
         <li class="featured">
-          <h3>Локальная обработка</h3>
-          <p>Образ и готовые файлы остаются на компьютере. Запрос в MusicBrainz уходит только если включить галочку: в нём название альбома и исполнитель, не сам файл.</p>
+          <h3 data-i18n="safe2Title">Локальная обработка</h3>
+          <p data-i18n="safe2Text">Образ и готовые файлы остаются на компьютере. Запрос в MusicBrainz уходит только если включить галочку: в нём название альбома и исполнитель, не сам файл.</p>
         </li>
         <li>
-          <h3>Без телеметрии</h3>
-          <p>Нет телеметрии, аккаунта и рекламных запросов.</p>
+          <h3 data-i18n="safe3Title">Без телеметрии</h3>
+          <p data-i18n="safe3Text">Нет телеметрии, аккаунта и рекламных запросов.</p>
         </li>
       </ul>
     </section>
@@ -220,36 +258,36 @@
     <section class="wrap faq block" aria-labelledby="faq">
       <div class="faq-layout">
         <div>
-          <p class="eyebrow">Вопросы</p>
-          <h2 id="faq">Частые вопросы</h2>
-          <p class="lead">Запуск на Mac, теги, сеть и та же операция из терминала.</p>
+          <p class="eyebrow" data-i18n="faqEyebrow">Вопросы</p>
+          <h2 id="faq" data-i18n="faqTitle">Частые вопросы</h2>
+          <p class="lead" data-i18n="faqLead">Запуск на Mac, теги, сеть и та же операция из терминала.</p>
         </div>
         <div class="faq-list">
           <details>
-            <summary>Кедр не запускается на macOS</summary>
-            <p>Сборка без нотаризации Apple, поэтому система её останавливает. В Finder щёлкните «Кедр» правой кнопкой, выберите «Открыть» и подтвердите. Нужен Mac с процессором Apple Silicon.</p>
+            <summary data-i18n="faq1q">Кедр не запускается на macOS</summary>
+            <p data-i18n="faq1a">Сборка без нотаризации Apple, поэтому система её останавливает. В Finder щёлкните «Кедр» правой кнопкой, выберите «Открыть» и подтвердите. Нужен Mac с процессором Apple Silicon.</p>
           </details>
           <details>
-            <summary>Куда попадают теги и обложка</summary>
-            <p>Исполнитель, альбом, название и номер Кедр берёт из оглавления. Своё имя и название альбома важнее автозаполнения. Обложка вкладывается в FLAC, MP3, AAC и DSF. В DFF пишутся название и исполнитель. Opus в текущем ffmpeg картинку не принимает: звук пишется полностью. Фрагмент на 30 секунд получает те же теги, а в комментарии стоит Kedr preview.</p>
+            <summary data-i18n="faq2q">Куда попадают теги и обложка</summary>
+            <p data-i18n="faq2a">Исполнитель, альбом, название и номер Кедр берёт из оглавления. Своё имя и название альбома важнее автозаполнения. Обложка вкладывается в FLAC, MP3, AAC и DSF. В DFF пишутся название и исполнитель. Opus в текущем ffmpeg картинку не принимает: звук пишется полностью. Фрагмент на 30 секунд получает те же теги, а в комментарии стоит Kedr preview.</p>
           </details>
           <details>
-            <summary>Уходит ли что-нибудь в сеть</summary>
-            <p>Файлы не отправляются. Если включить галочку, Кедр спрашивает MusicBrainz: название альбома и исполнитель. Ответ кэшируется. Без галочки запросов нет.</p>
+            <summary data-i18n="faq3q">Уходит ли что-нибудь в сеть</summary>
+            <p data-i18n="faq3a">Файлы не отправляются. Если включить галочку, Кедр спрашивает MusicBrainz: название альбома и исполнитель. Ответ кэшируется. Без галочки запросов нет.</p>
           </details>
           <details>
-            <summary>Где спектр и можно ли послушать результат</summary>
-            <p>Спектр строится по готовому файлу и на диск не кладётся. Внизу окна плеер: пуск, соседние дорожки, место и громкость. Метки ReplayGain пишутся в FLAC, сэмплы не меняются. Для MP3, Opus, AAC, DSF и DFF те же числа в levels.txt рядом с альбомом.</p>
+            <summary data-i18n="faq4q">Где спектр и можно ли послушать результат</summary>
+            <p data-i18n="faq4a">Спектр строится по готовому файлу и на диск не кладётся. Внизу окна плеер: пуск, соседние дорожки, место и громкость. Метки ReplayGain пишутся в FLAC, сэмплы не меняются. Для MP3, Opus, AAC, DSF и DFF те же числа в levels.txt рядом с альбомом.</p>
           </details>
           <details>
-            <summary>Можно ли оставить исходный DSD</summary>
-            <p>Да. DSF и DFF пишут тот же однобитный поток, без перевода в PCM. Частота, разрядность и срез шума к ним не относятся. На вход тоже можно подать уже извлечённый DSF или DFF.</p>
+            <summary data-i18n="faq5q">Можно ли оставить исходный DSD</summary>
+            <p data-i18n="faq5a">Да. DSF и DFF пишут тот же однобитный поток, без перевода в PCM. Частота, разрядность и срез шума к ним не относятся. На вход тоже можно подать уже извлечённый DSF или DFF.</p>
           </details>
           <details>
-            <summary>Как конвертировать из командной строки</summary>
-            <p>Та же операция, что в окне. Исходный DSD в DSF:</p>
+            <summary data-i18n="faq6q">Как конвертировать из командной строки</summary>
+            <p data-i18n="faq6a">Та же операция, что в окне. Исходный DSD в DSF:</p>
             <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --format dsf</code></pre>
-            <p>Профиль Hi-Fi, FLAC 24/96:</p>
+            <p data-i18n="faq6b">Профиль Hi-Fi, FLAC 24/96:</p>
             <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --profile hifi-96</code></pre>
           </details>
         </div>
@@ -258,7 +296,7 @@
     <div class="wrap foot">
       <div>
         <p class="mark">Кедр</p>
-        <p class="legal">Версия 2.1.0. Конвертер SACD в FLAC, DSF и DFF. Лицензия MIT.</p>
+        <p class="legal" data-i18n="legal">Версия 2.1.0. Конвертер SACD в FLAC, DSF и DFF. Лицензия MIT.</p>
       </div>
       <div class="foot-links">
         <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg">macOS</a>
@@ -267,5 +305,7 @@
       </div>
     </div>
   </footer>
+  <script src="landing-i18n.js?v=4"></script>
+  <script src="landing.js?v=4"></script>
 </body>
 </html>

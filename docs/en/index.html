@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kedr — SACD converter to FLAC, DSF, and DFF</title>
+  <meta name="description" content="Kedr converts SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, or the original DSD. The window shows a track spectrum and a player. Files stay on this computer. MIT license.">
+  <link rel="canonical" href="https://kedr-sacd.ru/en/">
+  <link rel="alternate" hreflang="ru" href="https://kedr-sacd.ru/">
+  <link rel="alternate" hreflang="en" href="https://kedr-sacd.ru/en/">
+  <link rel="alternate" hreflang="de" href="https://kedr-sacd.ru/de/">
+  <link rel="alternate" hreflang="fr" href="https://kedr-sacd.ru/fr/">
+  <link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/">
+  <link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:url" content="https://kedr-sacd.ru/en/">
+  <meta property="og:title" content="Kedr — SACD converter to FLAC, DSF, and DFF">
+  <meta property="og:description" content="Kedr converts SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, or the original DSD. The window shows a track spectrum and a player. Files stay on this computer. MIT license.">
+  <meta property="og:image" content="https://kedr-sacd.ru/window.png?v=3">
+  <meta property="og:image:alt" content="Kedr window: album, DSF write, track spectrum, and player at the bottom">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kedr — SACD converter to FLAC, DSF, and DFF">
+  <meta name="twitter:description" content="Kedr converts SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, or the original DSD. The window shows a track spectrum and a player. Files stay on this computer. MIT license.">
+  <meta name="twitter:image" content="https://kedr-sacd.ru/window.png?v=3">
+  <meta name="twitter:image:alt" content="Kedr window: album, DSF write, track spectrum, and player at the bottom">
+  <meta name="yandex-verification" content="897a7239f3993282" />
+  <meta name="google-site-verification" content="SQX3LcZjY5g0e_ATtOFMXVs0nUo5fDm6hn5O2OElpEY">
+  <link rel="stylesheet" href="../landing.css?v=13">
+</head>
+<body>
+  <p class="lang-suggest" data-lang-suggest hidden>
+    <span data-lang-suggest-text></span>
+    <a data-lang-suggest-open href="#"></a>
+    <button type="button" data-lang-suggest-stay></button>
+  </p>
+  <p class="topbar"><span data-i18n="topbar">Files stay on this computer. No telemetry.</span> <a href="#safe" data-i18n="topbarSafe">Why this is safe</a></p>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="mark" href="#top">
+        <svg class="mark-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#221f1c"/>
+          <path fill="#e0a15a" d="M16 5 20.2 12.2H11.8L16 5Z"/>
+          <path fill="#e8bc7a" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
+          <path fill="#f3e6d4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
+          <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#a56b32"/>
+        </svg>
+        Кедр
+      </a>
+      <nav aria-label="Sections" data-i18n-aria="navAria">
+        <a href="#start" data-i18n="navStart">Start</a>
+        <a href="#perks" data-i18n="navPerks">Features</a>
+        <a href="#safe" data-i18n="navSafe">Safety</a>
+        <a href="#faq" data-i18n="navFaq">FAQ</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </nav>
+      <div class="lang" data-lang>
+        <button class="lang-btn" type="button" data-lang-button aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+          <svg class="lang-globe" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <ellipse cx="10" cy="10" rx="3.2" ry="7.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M3.2 10h13.6M4.4 6.4h11.2M4.4 13.6h11.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span data-lang-current>English</span>
+        </button>
+        <div class="lang-menu" data-lang-menu role="listbox" hidden>
+          <a class="lang-option" role="option" href="../" hreflang="ru" lang="ru" data-lang-option="ru">Русский</a>
+          <a class="lang-option" role="option" href="../en/" hreflang="en" lang="en" data-lang-option="en" aria-current="page">English</a>
+          <a class="lang-option" role="option" href="../de/" hreflang="de" lang="de" data-lang-option="de">Deutsch</a>
+          <a class="lang-option" role="option" href="../fr/" hreflang="fr" lang="fr" data-lang-option="fr">Français</a>
+          <a class="lang-option" role="option" href="../es/" hreflang="es" lang="es" data-lang-option="es">Español</a>
+          <a class="lang-option" role="option" href="../pt/" hreflang="pt" lang="pt" data-lang-option="pt">Português</a>
+        </div>
+      </div>
+      <a class="btn primary nav-cta" href="#download" data-i18n="download">Download</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="eyebrowHero">Super Audio CD converter</p>
+        <h1><span data-i18n="heroTitle">Kedr converts</span><br><span class="hl" data-i18n="heroHighlight">SACD to FLAC, DSF, or DFF</span></h1>
+        <p class="lead" data-i18n="heroLead">For macOS and Windows, with a command line. Input is ISO, DSF, or DFF. A profile sets FLAC, Opus, or the original DSD. For each finished track Kedr draws a spectrum and lets you listen.</p>
+        <div class="actions" id="download">
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg" data-i18n="downloadMac">Download for macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="downloadWin">Download for Windows</a>
+        </div>
+        <p class="aside"><span data-i18n="versionAside">Version 2.1.0. Won’t open on a Mac?</span> <a href="#faq" data-i18n="howToOpen">How to launch</a></p>
+      </div>
+      <figure class="frame">
+        <img
+          src="../window.png?v=3"
+          width="1532"
+          height="1102"
+          alt="Kedr window: Countdown to Extinction, DSF write, Symphony of Destruction spectrum, and player"
+          data-i18n-alt="windowAlt">
+      </figure>
+    </section>
+
+    <section class="strip" aria-label="Formats and systems" data-i18n-aria="stripAria">
+      <div class="wrap strip-row">
+        <p data-i18n="stripText">Disc image or DSD in, music files out</p>
+        <ul>
+          <li>ISO</li>
+          <li>DSF</li>
+          <li>DFF</li>
+          <li>FLAC</li>
+          <li>Opus</li>
+          <li>AAC</li>
+          <li>MP3</li>
+          <li>macOS</li>
+          <li>Windows</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="wrap block" aria-labelledby="start">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="startEyebrow">Quick start</p>
+          <h2 id="start" data-i18n="startTitle">Three steps from a disc<br>to a folder of music</h2>
+        </div>
+        <a class="btn primary" href="#download" data-i18n="downloadBuild">Download the build</a>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="num">01</span>
+          <h3 data-i18n="step1">Download the build for macOS or Windows.</h3>
+        </li>
+        <li>
+          <span class="num">02</span>
+          <h3 data-i18n="step2">Open a SACD ISO, or a .dsf or .dff file.</h3>
+        </li>
+        <li>
+          <span class="num">03</span>
+          <h3 data-i18n="step3">Choose where you will listen, and a folder. The spectrum and player are already in the window.</h3>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap block" aria-labelledby="perks">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="perksEyebrow">Features</p>
+          <h2 id="perks" data-i18n="perksTitle">What a disc needs,<br><span class="hl">and nothing extra</span></h2>
+        </div>
+      </div>
+      <p class="lead perks-lead" data-i18n="perksLead">Hi-Fi is FLAC 24/96 or 16/44.1. Phone is Opus 320 or AAC 256. Archive is FLAC 24/352.8. Original DSD is written as DSF or DFF, without converting to PCM. You can still adjust the profile.</p>
+      <ul class="perks">
+        <li class="featured">
+          <h3 data-i18n="perk1Title">A spectrum for every finished track.</h3>
+          <p data-i18n="perk1Text">The axis is linear, up to half the file’s sample rate. The cursor shows time, frequency, and level. The picture is not written to disk: it is computed on a second thread while the next track is written.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk2Title">A player at the bottom of the window.</h3>
+          <p data-i18n="perk2Text">Play and pause, neighboring tracks, position, and volume. The bar stays even if the spectrum is closed.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk3Title">Shelf, queue, and a 30-second preview.</h3>
+          <p data-i18n="perk3Text">Several albums run in order. A track can be moved, skipped, or paused. The preview is a separate file, with the same tags and a Kedr preview mark.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk4Title">Tags, cover, and loudness without rewriting samples.</h3>
+          <p data-i18n="perk4Text">A name you type wins over autofill. ReplayGain is written into FLAC from one measurement. For MP3, Opus, AAC, DSF, and DFF the same numbers sit in levels.txt.</p>
+        </li>
+      </ul>
+      <div class="shots">
+        <figure class="shot">
+          <div class="frame">
+            <img
+              src="../spectrum.png"
+              width="670"
+              height="236"
+              alt="Spectrum of Symphony of Destruction: music below the 40 kHz line, playhead at 1:42"
+              data-i18n-alt="spectrumAlt">
+          </div>
+          <figcaption class="caption" data-i18n="spectrumCaption">Symphony of Destruction, playhead at 1:42. The 40 kHz line is the noise cut; music sits below it. A click moves the playhead.</figcaption>
+        </figure>
+        <figure class="shot player-shot">
+          <div class="frame">
+            <img
+              src="../player.png"
+              width="1038"
+              height="80"
+              alt="Kedr player: Symphony of Destruction, 1:42 of 4:03, volume, and neighboring tracks"
+              data-i18n-alt="playerAlt">
+          </div>
+          <figcaption class="caption" data-i18n="playerCaption">The player stays open when the spectrum is closed. Volume is remembered.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap block hub-block" aria-labelledby="flow">
+      <p class="eyebrow" data-i18n="flowEyebrow">File path</p>
+      <h2 id="flow" data-i18n="flowTitle">From DSD <span class="hl">to files</span></h2>
+      <div class="hub">
+        <p class="hub-core">DSD</p>
+        <ul>
+          <li>FLAC</li>
+          <li>DSF</li>
+          <li>DFF</li>
+          <li>Opus</li>
+        </ul>
+      </div>
+      <p class="lead center" data-i18n="flowLead">Kedr reads ISO, DSF, or DFF on this computer and writes a folder named <span class="nowrap">“Artist — Album”</span>.</p>
+    </section>
+
+    <section class="stats" aria-label="Build at a glance" data-i18n-aria="statsAria">
+      <ul class="wrap stats-row">
+        <li>
+          <strong>DSF · DFF</strong>
+          <span data-i18n="stat1">original DSD, without converting to PCM</span>
+        </li>
+        <li>
+          <strong>macOS · Windows</strong>
+          <span data-i18n="stat2">ready builds and a command line</span>
+        </li>
+        <li>
+          <strong>0</strong>
+          <span data-i18n="stat3">telemetry and accounts</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap block" aria-labelledby="safe">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="safeEyebrow">Why it is safe</p>
+          <h2 id="safe" data-i18n="safeTitle">The disc stays<br>on this computer</h2>
+        </div>
+      </div>
+      <ul class="safe">
+        <li>
+          <h3 data-i18n="safe1Title">MIT license</h3>
+          <p data-i18n="safe1Text">The source is open. You can install the program and read it.</p>
+        </li>
+        <li class="featured">
+          <h3 data-i18n="safe2Title">Local processing</h3>
+          <p data-i18n="safe2Text">The image and the finished files stay on the computer. A MusicBrainz request goes out only if the box is checked: album title and artist, not the file itself.</p>
+        </li>
+        <li>
+          <h3 data-i18n="safe3Title">No telemetry</h3>
+          <p data-i18n="safe3Text">No telemetry, no account, and no advertising requests.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <section class="wrap faq block" aria-labelledby="faq">
+      <div class="faq-layout">
+        <div>
+          <p class="eyebrow" data-i18n="faqEyebrow">FAQ</p>
+          <h2 id="faq" data-i18n="faqTitle">Common questions</h2>
+          <p class="lead" data-i18n="faqLead">Launching on a Mac, tags, the network, and the same job from a terminal.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary data-i18n="faq1q">Kedr does not start on macOS</summary>
+            <p data-i18n="faq1a">The build is not notarized by Apple, so the system stops it. In Finder, right-click Kedr, choose Open, and confirm. You need a Mac with Apple Silicon.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq2q">Where tags and the cover go</summary>
+            <p data-i18n="faq2a">Kedr takes artist, album, title, and track number from the table of contents. A name you type wins over autofill. The cover is embedded in FLAC, MP3, AAC, and DSF. DFF stores title and artist. Current ffmpeg does not accept a picture in Opus: the audio is still written in full. The 30-second preview gets the same tags, and the comment says Kedr preview.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq3q">Does anything go to the network</summary>
+            <p data-i18n="faq3a">Files are not sent. If the box is checked, Kedr asks MusicBrainz for the album title and artist. The answer is cached. With the box off, there are no requests.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq4q">Where is the spectrum, and can I listen</summary>
+            <p data-i18n="faq4a">The spectrum is drawn from the finished file and is not saved to disk. The player at the bottom of the window has play, neighboring tracks, position, and volume. ReplayGain tags are written into FLAC; samples stay unchanged. For MP3, Opus, AAC, DSF, and DFF the same numbers are in levels.txt next to the album.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq5q">Can I keep the original DSD</summary>
+            <p data-i18n="faq5a">Yes. DSF and DFF write the same one-bit stream, without converting to PCM. Sample rate, bit depth, and the noise cut do not apply. You can also start from an extracted DSF or DFF.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq6q">How do I convert from the command line</summary>
+            <p data-i18n="faq6a">The same job as in the window. Original DSD to DSF:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --format dsf</code></pre>
+            <p data-i18n="faq6b">Hi-Fi profile, FLAC 24/96:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --profile hifi-96</code></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+    <div class="wrap foot">
+      <div>
+        <p class="mark">Кедр</p>
+        <p class="legal" data-i18n="legal">Version 2.1.0. SACD converter to FLAC, DSF, and DFF. MIT license.</p>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg">macOS</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe">Windows</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../landing-i18n.js?v=4"></script>
+  <script src="../landing.js?v=4"></script>
+</body>
+</html>

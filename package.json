@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dist:mac": "bash scripts/build-macos-dmg.sh",
-    "dist:win": "bash scripts/build-windows-exe.sh"
+    "dist:win": "bash scripts/build-windows-exe.sh",
+    "build:landing": "node scripts/build-landing.js"
   },
   "devDependencies": {
     "electron": "33.4.11",
