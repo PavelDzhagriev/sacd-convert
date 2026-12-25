@@ -45,7 +45,7 @@
     <a data-lang-suggest-open href="#"></a>
     <button type="button" data-lang-suggest-stay></button>
   </p>
-  <p class="topbar"><span data-i18n="topbar">Les fichiers restent sur cet ordinateur. Pas de télémétrie.</span> <a href="#safe" data-i18n="topbarSafe">Pourquoi c’est sûr</a></p>
+  <p class="topbar"><span data-i18n="topbar">Les fichiers restent sur cet ordinateur. Le programme n’a pas de télémétrie.</span> <a href="#safe" data-i18n="topbarSafe">Pourquoi c’est sûr</a></p>
 
   <header class="site-header">
     <div class="wrap bar">
@@ -231,7 +231,7 @@
         </li>
         <li>
           <strong>0</strong>
-          <span data-i18n="stat3">télémétrie et comptes</span>
+          <span data-i18n="stat3">télémétrie dans le programme</span>
         </li>
       </ul>
     </section>
@@ -253,8 +253,8 @@
           <p data-i18n="safe2Text">L’image et les fichiers terminés restent sur l’ordinateur. Une requête MusicBrainz ne part que si la case est cochée : titre de l’album et artiste, pas le fichier lui-même.</p>
         </li>
         <li>
-          <h3 data-i18n="safe3Title">Sans télémétrie</h3>
-          <p data-i18n="safe3Text">Pas de télémétrie, pas de compte et pas de requêtes publicitaires.</p>
+          <h3 data-i18n="safe3Title">Pas de télémétrie dans le programme</h3>
+          <p data-i18n="safe3Text">Le programme n’a pas de télémétrie, pas de compte et pas de requêtes publicitaires. Le site compte les visites de pages sans cookie.</p>
         </li>
       </ul>
     </section>
@@ -300,6 +300,10 @@
             <summary data-i18n="faq7q">Et si Plex est éteint pendant la conversion</summary>
             <p data-i18n="faq7a">Si Plex était éteint pendant la conversion, l’album reste dans le dossier cible. Il apparaît dans la bibliothèque au prochain scan, automatique ou manuel.</p>
           </details>
+          <details>
+            <summary data-i18n="faq8q">Le site compte-t-il les visites</summary>
+            <p data-i18n="faq8a">Oui. Il compte les visites de pages et le site d’où l’on vient. Il n’y a pas de cookie, et aucune donnée personnelle n’est collectée.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -315,7 +319,8 @@
       </div>
     </div>
   </footer>
-  <script src="../landing-i18n.js?v=6"></script>
+  <script src="../landing-i18n.js?v=7"></script>
   <script src="../landing.js?v=4"></script>
+  <script data-goatcounter="https://kedr-sacd.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

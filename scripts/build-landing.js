@@ -10,7 +10,7 @@ const TEMPLATE = path.join(DOCS, "index.html");
 const HTML_KEYS = new Set(["startTitle", "perksTitle", "flowTitle", "flowLead", "safeTitle"]);
 const ASSET_VERSION = {
   css: "13",
-  i18n: "6",
+  i18n: "7",
   js: "4",
 };
 
