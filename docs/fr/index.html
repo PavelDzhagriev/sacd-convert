@@ -13,7 +13,7 @@
   <link rel="alternate" hreflang="es" href="https://kedr-sacd.ru/es/">
   <link rel="alternate" hreflang="pt" href="https://kedr-sacd.ru/pt/">
   <link rel="alternate" hreflang="it" href="https://kedr-sacd.ru/it/">
-  <link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/">
+  <link rel="alternate" hreflang="x-default" href="https://kedr-sacd.ru/en/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:locale:alternate" content="ru_RU">
@@ -38,6 +38,30 @@
   <link rel="icon" href="../favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="stylesheet" href="../landing.css?v=13">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Kedr",
+  "alternateName": "Кедр",
+  "description": "Kedr convertit un ISO SACD, un DSF ou un DFF en FLAC, Opus, AAC, MP3 ou DSD d’origine. La fenêtre montre le spectre et un lecteur. Les fichiers restent sur cet ordinateur. Licence MIT.",
+  "url": "https://kedr-sacd.ru/fr/",
+  "image": "https://kedr-sacd.ru/window.png",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "macOS 11+, Windows 10, Windows 11",
+  "softwareVersion": "2.1.0",
+  "downloadUrl": [
+    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg",
+    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe"
+  ],
+  "license": "https://opensource.org/license/mit",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
 </head>
 <body>
   <p class="lang-suggest" data-lang-suggest hidden>
@@ -93,7 +117,7 @@
     <section class="wrap hero">
       <div class="hero-copy">
         <p class="eyebrow" data-i18n="eyebrowHero">Convertisseur Super Audio CD</p>
-        <h1><span data-i18n="heroTitle">Kedr convertit</span><br><span class="hl" data-i18n="heroHighlight">le SACD en FLAC, DSF ou DFF</span></h1>
+        <h1><span data-i18n="heroTitle">Kedr convertit</span><br><span class="hl" data-i18n="heroHighlight">un ISO SACD en FLAC, DSF ou DFF</span></h1>
         <p class="lead" data-i18n="heroLead">Pour macOS et Windows, avec une ligne de commande. En entrée : ISO, DSF ou DFF. Un profil pose FLAC, Opus ou le DSD d’origine. Pour chaque piste terminée, Kedr trace un spectre et permet de l’écouter.</p>
         <div class="actions" id="download">
           <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg" data-i18n="downloadMac">Télécharger pour macOS</a>
@@ -319,7 +343,7 @@
       </div>
     </div>
   </footer>
-  <script src="../landing-i18n.js?v=7"></script>
+  <script src="../landing-i18n.js?v=8"></script>
   <script src="../landing.js?v=4"></script>
   <script data-goatcounter="https://kedr-sacd.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

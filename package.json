@@ -4,12 +4,14 @@
   "version": "2.1.0",
   "private": true,
   "description": "SACD ISO и DSF в FLAC, MP3, Opus, AAC, DSF или DFF",
+  "homepage": "https://kedr-sacd.ru",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "dist:mac": "bash scripts/build-macos-dmg.sh",
     "dist:win": "bash scripts/build-windows-exe.sh",
-    "build:landing": "node scripts/build-landing.js"
+    "build:landing": "node scripts/build-landing.js",
+    "check:landing": "node scripts/check-landing.js"
   },
   "devDependencies": {
     "electron": "33.4.11",

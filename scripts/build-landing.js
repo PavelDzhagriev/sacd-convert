@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 "use strict";
 
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const i18n = require("../docs/landing-i18n.js");
 
-const DOCS = path.join(__dirname, "..", "docs");
+const ROOT = path.join(__dirname, "..");
+const DOCS = path.join(ROOT, "docs");
 const TEMPLATE = path.join(DOCS, "index.html");
+const DEFAULT_LOCALE = "en";
 const HTML_KEYS = new Set(["startTitle", "perksTitle", "flowTitle", "flowLead", "safeTitle"]);
 const ASSET_VERSION = {
   css: "13",
-  i18n: "7",
+  i18n: "8",
   js: "4",
 };
 
@@ -35,7 +38,7 @@ function hreflangTags() {
   const links = i18n.LOCALES.map(
     (item) => `  <link rel="alternate" hreflang="${item.html}" href="${i18n.pageUrl(item.id)}">`,
   );
-  links.push(`  <link rel="alternate" hreflang="x-default" href="${i18n.pageUrl("ru")}">`);
+  links.push(`  <link rel="alternate" hreflang="x-default" href="${i18n.pageUrl(DEFAULT_LOCALE)}">`);
   return links.join("\n");
 }
 
@@ -115,6 +118,35 @@ function applyHead(html, locale) {
   return html;
 }
 
+function structuredData(html, locale) {
+  const downloads = [...new Set(
+    [...html.matchAll(/href="([^"]+\/releases\/download\/[^"]+)"/g)].map((match) => match[1]),
+  )];
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Kedr",
+    alternateName: "Кедр",
+    description: i18n.t(locale, "description"),
+    url: i18n.pageUrl(locale),
+    image: i18n.pageUrl("ru") + "window.png",
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "macOS 11+, Windows 10, Windows 11",
+    softwareVersion: downloads[0].match(/\/download\/v([^/]+)\//)[1],
+    downloadUrl: downloads,
+    license: "https://opensource.org/license/mit",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  };
+}
+
+function applyStructuredData(html, locale) {
+  const json = JSON.stringify(structuredData(html, locale), null, 2).replace(/</g, "\\u003c");
+  return html.replace(
+    /(<script type="application\/ld\+json">)[\s\S]*?(<\/script>)/,
+    (_match, open, close) => `${open}\n${json}\n  ${close}`,
+  );
+}
+
 function applyAssets(html, locale) {
   const prefix = assetPrefix(locale);
   html = html.replace(/href="(?:\.\.\/)?landing\.css\?v=\d+"/, `href="${prefix}landing.css?v=${ASSET_VERSION.css}"`);
@@ -151,8 +183,22 @@ function render(template, locale) {
   html = applyHead(html, locale);
   html = applyTranslations(html, locale);
   html = applyChrome(html, locale);
+  html = applyStructuredData(html, locale);
   html = applyAssets(html, locale);
   return html;
+}
+
+function pageFile(locale) {
+  return locale === "ru" ? TEMPLATE : path.join(DOCS, locale, "index.html");
+}
+
+function git(...args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+}
+
+function lastModified(file) {
+  if (git("status", "--porcelain", "--", file)) return new Date().toISOString().slice(0, 10);
+  return git("log", "-1", "--format=%cs", "--", file);
 }
 
 function writeSitemap() {
@@ -160,11 +206,11 @@ function writeSitemap() {
     ...i18n.LOCALES.map(
       (item) => `    <xhtml:link rel="alternate" hreflang="${item.html}" href="${i18n.pageUrl(item.id)}"/>`,
     ),
-    `    <xhtml:link rel="alternate" hreflang="x-default" href="${i18n.pageUrl("ru")}"/>`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${i18n.pageUrl(DEFAULT_LOCALE)}"/>`,
   ].join("\n");
   const urls = i18n.LOCALES.map((item) => `  <url>
     <loc>${i18n.pageUrl(item.id)}</loc>
-    <lastmod>2026-12-24</lastmod>
+    <lastmod>${lastModified(pageFile(item.id))}</lastmod>
 ${alternates}
   </url>`).join("\n");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -183,9 +229,7 @@ function main() {
   }
   for (const item of i18n.LOCALES) {
     const html = render(template, item.id);
-    const target = item.id === "ru"
-      ? TEMPLATE
-      : path.join(DOCS, item.id, "index.html");
+    const target = pageFile(item.id);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, html);
   }
