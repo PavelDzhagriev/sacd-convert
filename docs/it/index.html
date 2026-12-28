@@ -37,7 +37,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="stylesheet" href="../landing.css?v=13">
+  <link rel="stylesheet" href="../landing.css?v=14">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -293,6 +293,27 @@
           <p class="lead" data-i18n="faqLead">Avvio sul Mac, tag, rete e la stessa operazione dal terminale.</p>
         </div>
         <div class="faq-list">
+          <details>
+            <summary data-i18n="faqDownloadQ">Dove scaricare il convertitore SACD per Windows</summary>
+            <p data-i18n="faqDownloadA">La versione per Windows 10 e 11 (x64) sta nelle release su GitHub e su kedr-sacd.ru. È un installer in un clic: si installa nel profilo utente e non chiede permessi di amministratore. ffmpeg e l’estrattore SACD sono già inclusi, non serve installare altro. Il file non è firmato, quindi SmartScreen chiede conferma al primo avvio. Il .dmg per macOS con Apple Silicon sta nello stesso posto.</p>
+            <p class="faq-links"><a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="faqDownloadLink">Scarica per Windows: kedr-windows.exe (GitHub)</a></p>
+          </details>
+          <details>
+            <summary data-i18n="faqFlacQ">Come convertire un ISO SACD in FLAC</summary>
+            <p data-i18n="faqFlacA">Apri l’immagine in Kedr e leggi l’indice — le tracce compaiono in elenco. Imposta il profilo Hi-Fi (24/96 o 16/44,1) e una cartella, poi avvia la scrittura. Dal terminale la stessa operazione:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --profile hifi-96</code></pre>
+            <p data-i18n="faqFlacB">Kedr scrive un file per traccia, con tag e copertina. Lettura e scrittura avvengono su questo computer, senza cloud e senza telemetria.</p>
+          </details>
+          <details>
+            <summary data-i18n="faqMacQ">Con cosa aprire un ISO SACD su Mac</summary>
+            <p data-i18n="faqMacA">macOS non apre un ISO SACD: nel Finder resta un file — Kedr lo legge direttamente, non c’è nulla da scompattare. La versione non è notarizzata da Apple: al primo avvio fai clic destro su Kedr, scegli Apri e conferma. Serve un Mac con Apple Silicon.</p>
+          </details>
+          <details>
+            <summary data-i18n="faqBatchQ">Si possono convertire più album in una volta</summary>
+            <p data-i18n="faqBatchA">Sì, c’è l’elaborazione in batch. Nella finestra più album vanno sullo scaffale e procedono in coda; dal terminale va bene il comando batch su una cartella:</p>
+            <pre><code>python3 -m kedr batch "/path/Albums" -o ~/Music --profile hifi-96</code></pre>
+            <p data-i18n="faqBatchB">La coda si può mettere in pausa, saltare o riordinare le tracce. I file non lasciano questo computer: senza cloud e senza telemetria.</p>
+          </details>
           <details>
             <summary data-i18n="faq1q">Kedr non si avvia su macOS</summary>
             <p data-i18n="faq1a">La versione non è notarizzata da Apple, quindi il sistema la ferma. Nel Finder fai clic destro su Kedr, scegli Apri e conferma. Serve un Mac con Apple Silicon.</p>

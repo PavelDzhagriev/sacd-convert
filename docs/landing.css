@@ -620,6 +620,8 @@ h2 {
 
 .faq-list p { color: var(--muted); }
 
+.faq-list a { color: var(--copper); }
+
 .faq-list pre {
   margin-bottom: 0;
   padding: 12px 14px;

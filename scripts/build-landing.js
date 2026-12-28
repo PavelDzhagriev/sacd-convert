@@ -12,7 +12,7 @@ const TEMPLATE = path.join(DOCS, "index.html");
 const DEFAULT_LOCALE = "en";
 const HTML_KEYS = new Set(["startTitle", "perksTitle", "flowTitle", "flowLead", "safeTitle"]);
 const ASSET_VERSION = {
-  css: "13",
+  css: "14",
   i18n: "8",
   js: "4",
 };
