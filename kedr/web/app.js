@@ -46,10 +46,13 @@ const PROFILES = [
 const BIT_VALUES = [24, 16];
 const BITRATE_VALUES = [320, 256, 192, 128];
 const LOWPASS_VALUES = [20000, 30000, 40000, 50000, 0];
-const LOCALES = [
-  { value: "ru", label: "RU", title: "Русский" },
-  { value: "en", label: "EN", title: "English" },
-];
+function localeChoices() {
+  return KedrI18n.locales().map((item) => ({
+    value: item.id,
+    label: item.label || item.id.toUpperCase(),
+    title: item.name || item.id,
+  }));
+}
 
 const state = {
   disc: null,
@@ -90,13 +93,22 @@ function t(key, vars) {
 
 const $ = (id) => document.getElementById(id);
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   if (window.kedr) {
     document.body.classList.add("desktop");
     if (window.kedr.platform === "darwin") document.body.classList.add("darwin");
   }
+  await KedrI18n.load();
   restoreSettings();
-  applyLocale();
+  if (KedrI18n.ready()) {
+    try {
+      await KedrI18n.ensure(state.locale);
+    } catch (_error) {
+      /* keep the pack that did load */
+    }
+    i18n = KedrI18n.mount(state.locale);
+    applyLocale();
+  }
   bindHelp();
   $("compression").addEventListener("input", () => {
     $("compression-label").textContent = $("compression").value;
@@ -224,8 +236,14 @@ function renderHealth(data) {
 }
 
 function renderLocale() {
-  fillSegment($("locale"), LOCALES, state.locale, (value) => {
+  fillSegment($("locale"), localeChoices(), state.locale, async (value) => {
     if (value === state.locale) return;
+    try {
+      await KedrI18n.ensure(value);
+    } catch (_error) {
+      notice(state.locale === "ru" ? "Не удалось загрузить язык." : "Could not download the language.");
+      return;
+    }
     state.locale = value;
     state.localePinned = true;
     i18n = KedrI18n.mount(value);
@@ -1597,7 +1615,7 @@ function restoreSettings() {
   const tags = navigator.languages && navigator.languages.length
     ? navigator.languages
     : [navigator.language];
-  state.localePinned = saved.locale === "ru" || saved.locale === "en";
+  state.localePinned = typeof saved.locale === "string" && saved.locale.length > 0;
   state.locale = KedrI18n.negotiate(saved.locale, tags);
   i18n = KedrI18n.mount(state.locale);
   if (FORMATS.some((item) => item.value === saved.format)) state.format = saved.format;

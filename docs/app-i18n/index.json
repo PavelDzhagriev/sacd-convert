@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "locales": [
+    {
+      "id": "ru",
+      "name": "Русский",
+      "label": "RU"
+    },
+    {
+      "id": "en",
+      "name": "English",
+      "label": "EN"
+    }
+  ]
+}

@@ -131,7 +131,7 @@ function structuredData(html, locale) {
     url: i18n.pageUrl(locale),
     image: i18n.pageUrl("ru") + "window.png",
     applicationCategory: "MultimediaApplication",
-    operatingSystem: "macOS 11+, Windows 10, Windows 11",
+    operatingSystem: "macOS, Windows",
     softwareVersion: downloads[0].match(/\/download\/v([^/]+)\//)[1],
     downloadUrl: downloads,
     license: "https://opensource.org/license/mit",

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +28,9 @@ from kedr.shelf import estimate_shelf
 from kedr.tools import ffmpeg_has_aac, ffmpeg_has_lame, ffmpeg_has_opus, ffmpeg_has_soxr, ffmpeg_path, ffprobe_path, find_tool, tool_version, utf8_env
 
 WEB = Path(__file__).resolve().parent / "web"
+LOCALE_DIR = Path(__file__).resolve().parents[1] / "docs" / "app-i18n"
+LOCALE_SITE = "https://kedr-sacd.ru/app-i18n"
+LOCALE_NAME = re.compile(r"^(index|[a-z]{2})\.json$")
 FILES = {
     "/": "index.html",
     "/index.html": "index.html",
@@ -40,6 +46,7 @@ TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -120,6 +127,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path in FILES:
             self._file(FILES[path])
+            return
+        if path.startswith("/app-i18n/"):
+            self._locale(path.removeprefix("/app-i18n/"))
             return
         if path == "/api/health":
             self._json(200, health())
@@ -361,6 +371,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "private, max-age=86400")
         for name, value in (headers or {}).items():
             self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _locale(self, name: str) -> None:
+        if not LOCALE_NAME.fullmatch(name):
+            self._json(404, {"error": "Нет такой страницы."})
+            return
+        local = LOCALE_DIR / name
+        if local.is_file():
+            data = local.read_bytes()
+        else:
+            try:
+                with urllib.request.urlopen(f"{LOCALE_SITE}/{name}", timeout=8) as response:
+                    data = response.read()
+            except (urllib.error.URLError, TimeoutError, OSError):
+                self._json(404, {"error": "Файл интерфейса не найден."})
+                return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(data)
 

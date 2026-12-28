@@ -11,8 +11,8 @@
 
   const TEXT = {
     ru: {
-      title: "Кедр — конвертер SACD в FLAC, DSF и DFF",
-      description: "Кедр переводит SACD ISO, DSF и DFF в FLAC, Opus, AAC, MP3 или исходный DSD. В окне — спектр дорожки и плеер. Файлы не отправляются. Лицензия MIT.",
+      title: "Кедр — локальный конвертер SACD в FLAC с пакетной обработкой (macOS, Windows)",
+      description: "Кедр — локальный конвертер SACD: ISO и DSF в FLAC, Opus и AAC. Пакетная обработка альбомов, без облака и телеметрии. macOS и Windows, лицензия MIT.",
       ogImageAlt: "Окно Кедра: альбом, запись в DSF, спектр дорожки и плеер внизу",
       topbar: "Файлы не отправляются. В программе нет телеметрии.",
       topbarSafe: "Почему это безопасно",
@@ -96,8 +96,8 @@
       suggestStay: "Остаться",
     },
     en: {
-      title: "Kedr — SACD converter to FLAC, DSF, and DFF",
-      description: "Kedr converts SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, or the original DSD. The window shows a track spectrum and a player. Files stay on this computer. MIT license.",
+      title: "Kedr — local SACD converter to FLAC with batch processing (macOS, Windows)",
+      description: "Kedr is a local SACD converter: ISO and DSF to FLAC, Opus, and AAC. Batch processing of albums, with no cloud and no telemetry. macOS and Windows, MIT license.",
       ogImageAlt: "Kedr window: album, DSF write, track spectrum, and player at the bottom",
       topbar: "Files stay on this computer. The program has no telemetry.",
       topbarSafe: "Why this is safe",
@@ -181,8 +181,8 @@
       suggestStay: "Stay",
     },
     de: {
-      title: "Kedr — SACD-Konverter nach FLAC, DSF und DFF",
-      description: "Kedr wandelt SACD-ISO, DSF und DFF in FLAC, Opus, AAC, MP3 oder das originale DSD um. Im Fenster: Spektrum und Player. Dateien bleiben auf diesem Rechner. MIT-Lizenz.",
+      title: "Kedr — lokaler SACD-Konverter nach FLAC mit Stapelverarbeitung (macOS, Windows)",
+      description: "Kedr ist ein lokaler SACD-Konverter: ISO und DSF nach FLAC, Opus und AAC. Stapelverarbeitung von Alben, ohne Cloud und Telemetrie. macOS, Windows, MIT-Lizenz.",
       ogImageAlt: "Kedr-Fenster: Album, DSF-Schreiben, Spektrum und Player unten",
       topbar: "Dateien bleiben auf diesem Rechner. Das Programm hat keine Telemetrie.",
       topbarSafe: "Warum das sicher ist",
@@ -266,8 +266,8 @@
       suggestStay: "Bleiben",
     },
     fr: {
-      title: "Kedr — convertisseur SACD vers FLAC, DSF et DFF",
-      description: "Kedr convertit un ISO SACD, un DSF ou un DFF en FLAC, Opus, AAC, MP3 ou DSD d’origine. La fenêtre montre le spectre et un lecteur. Les fichiers restent sur cet ordinateur. Licence MIT.",
+      title: "Kedr — convertisseur SACD local vers FLAC avec traitement par lot (macOS, Windows)",
+      description: "Kedr est un convertisseur SACD local : ISO et DSF vers FLAC, Opus et AAC. Traitement par lot d’albums, sans cloud ni télémétrie. macOS et Windows, licence MIT.",
       ogImageAlt: "Fenêtre Kedr : album, écriture DSF, spectre et lecteur en bas",
       topbar: "Les fichiers restent sur cet ordinateur. Le programme n’a pas de télémétrie.",
       topbarSafe: "Pourquoi c’est sûr",
@@ -351,8 +351,8 @@
       suggestStay: "Rester",
     },
     es: {
-      title: "Kedr — conversor de SACD a FLAC, DSF y DFF",
-      description: "Kedr convierte ISO de SACD, DSF y DFF a FLAC, Opus, AAC, MP3 o el DSD original. La ventana muestra el espectro y un reproductor. Los archivos se quedan en este ordenador. Licencia MIT.",
+      title: "Kedr — conversor SACD local a FLAC con procesamiento por lotes (macOS, Windows)",
+      description: "Kedr es un conversor SACD local: ISO y DSF a FLAC, Opus y AAC. Procesamiento por lotes de álbumes, sin nube y sin telemetría. macOS y Windows, licencia MIT.",
       ogImageAlt: "Ventana de Kedr: álbum, escritura DSF, espectro y reproductor abajo",
       topbar: "Los archivos se quedan en este ordenador. El programa no tiene telemetría.",
       topbarSafe: "Por qué es seguro",
@@ -436,8 +436,8 @@
       suggestStay: "Quedarse",
     },
     pt: {
-      title: "Kedr — conversor de SACD para FLAC, DSF e DFF",
-      description: "O Kedr converte ISO de SACD, DSF e DFF em FLAC, Opus, AAC, MP3 ou o DSD original. A janela mostra o espectro e um leitor. Os arquivos ficam neste computador. Licença MIT.",
+      title: "Kedr — conversor SACD local para FLAC com processamento em lote (macOS, Windows)",
+      description: "O Kedr é um conversor SACD local: ISO e DSF para FLAC, Opus e AAC. Processamento em lote de álbuns, sem nuvem e sem telemetria. macOS e Windows, licença MIT.",
       ogImageAlt: "Janela do Kedr: álbum, gravação DSF, espectro e leitor embaixo",
       topbar: "Os arquivos ficam neste computador. O programa não tem telemetria.",
       topbarSafe: "Por que isso é seguro",
@@ -521,8 +521,8 @@
       suggestStay: "Ficar",
     },
     it: {
-      title: "Kedr — convertitore da SACD a FLAC, DSF e DFF",
-      description: "Kedr converte ISO SACD, DSF e DFF in FLAC, Opus, AAC, MP3 o nel DSD originale. La finestra mostra lo spettro della traccia e un lettore. I file restano su questo computer. Licenza MIT.",
+      title: "Kedr — convertitore SACD locale in FLAC con elaborazione in batch (macOS, Windows)",
+      description: "Kedr è un convertitore SACD locale: ISO e DSF in FLAC, Opus e AAC. Elaborazione in batch degli album, senza cloud né telemetria. macOS e Windows, licenza MIT.",
       ogImageAlt: "Finestra di Kedr: album, scrittura DSF, spettro della traccia e lettore in basso",
       topbar: "I file restano su questo computer. Il programma non ha telemetria.",
       topbarSafe: "Perché è sicuro",

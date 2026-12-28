@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200">
+  <title>Кедр 2.1.0 — теперь сам обновляет вашу библиотеку</title>
+  <style>
+    :root {
+      --ink: #f4f1ec;
+      --muted: #b7c0d0;
+      --copper: #e0a15a;
+      --copper-hot: #e8ae6a;
+      --panel: rgba(16, 20, 32, 0.78);
+      --line: rgba(244, 241, 236, 0.12);
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #05070c;
+      color: var(--ink);
+      font-family: var(--sans);
+    }
+
+    .poster {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      padding: 36px 44px 28px;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(720px 380px at 50% -8%, rgba(56, 92, 168, 0.38), transparent 62%),
+        radial-gradient(420px 260px at 12% 28%, rgba(224, 161, 90, 0.12), transparent 70%),
+        linear-gradient(165deg, #12203a 0%, #0a101c 46%, #05070c 100%);
+    }
+
+    .flow {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 28% 72px 1fr 72px 28%;
+      grid-template-rows: auto auto;
+      align-items: center;
+      align-content: center;
+      justify-items: center;
+      min-height: 0;
+      padding: 12px 0 4px;
+      row-gap: 16px;
+    }
+
+    .visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .caption {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+
+    .disc {
+      width: 168px;
+      height: 168px;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.45));
+    }
+
+    .arrow {
+      width: 64px;
+      height: 36px;
+      filter: drop-shadow(0 0 10px rgba(224, 161, 90, 0.35));
+    }
+
+    .window {
+      width: 100%;
+      max-width: 392px;
+      padding: 16px 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(28, 34, 50, 0.96), rgba(14, 17, 26, 0.96));
+      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.38);
+      text-align: left;
+    }
+
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      flex: none;
+    }
+
+    .brand-name {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-meta {
+      margin: 1px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #d7deea;
+      font-size: 13px;
+    }
+
+    .convert {
+      display: block;
+      width: 100%;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--copper);
+      color: #1a120c;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .targets {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .marks {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .plex, .roon {
+      min-width: 92px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    .plex {
+      background: #0d2a44;
+      color: #3db4f2;
+      border: 1px solid rgba(61, 180, 242, 0.28);
+    }
+
+    .roon {
+      background: #050505;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .folder-wrap {
+      position: relative;
+      width: 132px;
+      height: 104px;
+    }
+
+    .folder {
+      width: 118px;
+      height: 92px;
+      filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.4));
+    }
+
+    .flac-tag {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #1a120c;
+      color: var(--copper-hot);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .headline {
+      margin: 0;
+      padding: 10px 0 8px;
+      color: #fff;
+      font-size: 34px;
+      font-weight: 720;
+      letter-spacing: -0.03em;
+      text-align: center;
+      line-height: 1.15;
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <section class="flow" aria-label="Конвертация SACD в библиотеку Plex и Roon">
+      <div class="visual">
+        <svg class="disc" viewBox="0 0 168 168" aria-hidden="true">
+          <defs>
+            <radialGradient id="disc-face" cx="38%" cy="32%" r="70%">
+              <stop offset="0%" stop-color="#3a465c"/>
+              <stop offset="55%" stop-color="#1a2233"/>
+              <stop offset="100%" stop-color="#0c111b"/>
+            </radialGradient>
+            <linearGradient id="disc-ring" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f0d2a4"/>
+              <stop offset="50%" stop-color="#e0a15a"/>
+              <stop offset="100%" stop-color="#8d5a2b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="84" cy="84" r="80" fill="url(#disc-face)" stroke="url(#disc-ring)" stroke-width="3"/>
+          <circle cx="84" cy="84" r="62" fill="none" stroke="rgba(244,241,236,0.08)" stroke-width="1.5"/>
+          <circle cx="84" cy="84" r="48" fill="none" stroke="rgba(244,241,236,0.06)" stroke-width="1.5"/>
+          <circle cx="84" cy="84" r="22" fill="#121826" stroke="#e0a15a" stroke-width="2"/>
+          <circle cx="84" cy="84" r="7" fill="#e0a15a"/>
+          <path d="M118 46c10 8 16 20 16 34" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <svg class="arrow" viewBox="0 0 64 36" aria-hidden="true">
+        <path d="M6 18h38" fill="none" stroke="#e0a15a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M36 6l20 12-20 12" fill="none" stroke="#e0a15a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="visual">
+        <div class="window">
+          <div class="window-bar">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="8" fill="#221f1c"/>
+              <path fill="#e0a15a" d="M16 5 20.2 12.2H11.8L16 5Z"/>
+              <path fill="#e8bc7a" d="M16 9.2 22.4 18.4H9.6L16 9.2Z"/>
+              <path fill="#f3e6d4" d="M16 14.2 24.2 25.2H7.8L16 14.2Z"/>
+              <rect x="14.4" y="24.2" width="3.2" height="4.2" rx="0.6" fill="#a56b32"/>
+            </svg>
+            <div>
+              <p class="brand-name">Кедр</p>
+              <p class="brand-meta">SACD → FLAC</p>
+            </div>
+          </div>
+          <div class="file-row">
+            <span>Countdown to Extinction.iso</span>
+            <span>13 дорожек</span>
+          </div>
+          <button class="convert" type="button">Преобразовать в FLAC</button>
+        </div>
+      </div>
+
+      <svg class="arrow" viewBox="0 0 64 36" aria-hidden="true">
+        <path d="M6 18h38" fill="none" stroke="#e0a15a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M36 6l20 12-20 12" fill="none" stroke="#e0a15a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="visual">
+        <div class="targets">
+          <div class="marks">
+            <div class="plex">PLEX</div>
+            <div class="roon">ROON</div>
+          </div>
+          <div class="folder-wrap">
+            <svg class="folder" viewBox="0 0 118 92" aria-hidden="true">
+              <path d="M8 24c0-5 4-9 9-9h28l8 8h48c5 0 9 4 9 9v46c0 5-4 9-9 9H17c-5 0-9-4-9-9V24Z" fill="#c9843d"/>
+              <path d="M8 34h102v44c0 5-4 9-9 9H17c-5 0-9-4-9-9V34Z" fill="#e0a15a"/>
+              <rect x="28" y="44" width="28" height="34" rx="3" fill="#f4f1ec"/>
+              <rect x="46" y="40" width="28" height="34" rx="3" fill="#fff8ee"/>
+              <rect x="64" y="46" width="28" height="34" rx="3" fill="#f3e6d4"/>
+              <rect x="33" y="52" width="16" height="2.5" rx="1" fill="#c9b8a2"/>
+              <rect x="51" y="48" width="16" height="2.5" rx="1" fill="#c9b8a2"/>
+              <rect x="69" y="54" width="16" height="2.5" rx="1" fill="#c9b8a2"/>
+            </svg>
+            <span class="flac-tag">.flac</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="caption">SACD ISO</p>
+      <span></span>
+      <p class="caption">Кедр 2.1.0</p>
+      <span></span>
+      <p class="caption">Plex / Roon</p>
+    </section>
+
+    <h1 class="headline">Теперь сам обновляет вашу библиотеку</h1>
+  </main>
+</body>
+</html>

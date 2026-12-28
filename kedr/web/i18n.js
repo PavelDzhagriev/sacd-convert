@@ -1,544 +1,9 @@
 (function () {
-  const TEXT = {
-    ru: {
-      title: "Кедр — SACD в FLAC, MP3, Opus, AAC, DSF или DFF",
-      eyebrow: "Утилита для macOS",
-      eyebrowDesktop: "Настольное приложение",
-      healthChecking: "Проверяю инструменты…",
-      healthUnreachable: "Не удалось спросить инструменты",
-      healthReadySoxr: "Готов к работе",
-      healthReady: "Готов к работе",
-      healthMissing: "Нет {tools}. {hint}",
-      hintMac: "Выполните scripts/install-macos.sh — скрипт поставит ffmpeg и соберёт sacd_extract.",
-      hintWin: "Выполните scripts/install-windows.ps1 — скрипт поставит ffmpeg и соберёт sacd_extract.",
-      hintOther: "Соберите extractor скриптом scripts/build-sacd-extract.sh и поставьте ffmpeg.",
-      isoPlaceholder: "SACD ISO, DSF, DFF или папка",
-      filePath: "Путь к файлу",
-      pickFile: "Файл",
-      pickShelf: "Полка",
-      readDisc: "Прочитать",
-      toc: "Оглавление",
-      discEmptyTitle: "Диск ещё не прочитан",
-      discEmptyCopy: "Выберите образ или уже извлечённый DSF или DFF.",
-      untitled: "Без названия",
-      unknownArtist: "Исполнитель не указан",
-      tracksTitle: "Дорожки",
-      tracksPending: "Появятся после чтения диска.",
-      selectAll: "Все",
-      reveal: "Открыть папку",
-      leadFlac: "176,4 кГц и срез 40 кГц для DSD64.",
-      leadMp3: "LAME, не выше 48 кГц.",
-      leadOpus: "Opus, 48 кГц.",
-      leadAac: "AAC, не выше 48 кГц.",
-      leadDsf: "Sony DSF, исходный DSD без перевода в PCM.",
-      leadDff: "Philips DSDIFF, исходный DSD без перевода в PCM.",
-      leadHifi96: "FLAC 96 кГц, 24 бит. Запас по частоте без архивного размера.",
-      leadHifiCd: "FLAC 44,1 кГц, 16 бит. Совместимо с большинством плееров.",
-      leadPhoneOpus: "Opus 320 кбит/с. Много альбомов на телефоне.",
-      leadPhoneAac: "AAC 256 кбит/с, если плеер не знает Opus.",
-      leadArchive: "FLAC 352,8 кГц, 24 бит. Максимум из DSD64.",
-      outputTitle: "Запись",
-      listen: "Куда слушать",
-      listenHint: "Профиль ставит формат и качество. Формат файла ниже можно выбрать отдельно.",
-      listenHifi: "Hi-Fi плеер",
-      listenPhone: "Смартфон",
-      listenArchive: "Архив",
-      variant: "Вариант",
-      variantHifi: "Качество",
-      variantPhone: "Кодек",
-      variantArchiveKind: "Что сохранить",
-      variantHifi96: "24/96",
-      variantHifiCd: "16/44,1",
-      variantOpus: "Opus 320",
-      variantAac: "AAC 256",
-      variantArchive: "352,8/24",
-      variantDsf: "DSF",
-      variantDff: "DFF",
-      askListen: "Куда будете слушать? Профиль справа подставит настройки.",
-      format: "Формат",
-      formatFile: "Формат файла",
-      formatLossless: "Без потерь, PCM",
-      formatLossy: "С потерями",
-      formatDsd: "Исходный DSD",
-      metaSection: "Папка и теги",
-      sampleRate: "Частота",
-      bitDepth: "Разрядность",
-      bitrate: "Битрейт, кбит/с",
-      lowpass: "Срез шума",
-      compression: "Сжатие FLAC",
-      saveTo: "Куда сохранить",
-      folderPath: "Папка для альбомов",
-      serverFolder: "Папка сервера",
-      serverFolderPlaceholder: "Папка сервера",
-      serverFolderPath: "Папка сервера",
-      serverFolderHint: "Если путь задан, альбом копируется сюда как Исполнитель/Альбом, с дорожками «01 - Название» и cover.jpg. Сервер на этом шаге не вызывается. На локальном диске Roon подхватит альбом сразу. На NAS/SMB — после следующего автопересканирования (может занять часы). Ручной путь в Roon: Settings → Storage → три точки у папки → Force Rescan.",
-      pickFolder: "Папка",
-      tagArtist: "Исполнитель",
-      tagAlbum: "Альбом",
-      cover: "Обложка",
-      coverPlaceholder: "cover.jpg",
-      coverPath: "Файл обложки",
-      pickCover: "Обложка",
-      musicbrainz: "Дополнить пустые теги из MusicBrainz",
-      musicbrainzHint: "Файлы не отправляются. Запрос в MusicBrainz — название альбома и исполнитель — уходит только если галочка включена.",
-      serverSection: "Сервер",
-      serverKind: "Куда сообщать после записи",
-      serverNone: "Нет",
-      serverPlex: "Plex",
-      serverRoon: "Roon",
-      plexHost: "Хост",
-      plexPort: "Порт",
-      plexToken: "Токен",
-      plexSection: "Ключ секции",
-      plexFindSections: "Найти секции",
-      plexSectionsEmpty: "Plex не вернул секции.",
-      plexHint: "Значения уходят только в ядро Кедра. Если Plex не ответит, альбом останется на диске.",
-      opusCover: "Opus в этом ffmpeg не принимает вложенную обложку. Звук запишется полностью.",
-      dffCover: "В DFF название и исполнитель пишутся в файл. Обложка кладётся в ID3, её читают не все плееры.",
-      convert: "Преобразовать в {format}",
-      check: "Проверить и оценить",
-      pause: "Пауза",
-      resume: "Продолжить",
-      cancel: "Остановить",
-      skip: "Пропустить",
-      previewTrack: "30 с",
-      moveUp: "Выше",
-      moveDown: "Ниже",
-      queueHint: "Порядок строк — порядок очереди. Пауза ждёт следующую дорожку.",
-      shelfHint: "Пауза и пропуск действуют на альбом.",
-      statusMeasure: "Считаю громкость",
-      saveInside: "Папка сохранения совпадает с источником. Файлы лягут рядом с ним.",
-      settingsLine: "{rate}{extra} · срез {lowpass} → {folder}",
-      settingsLineDsd: "{format}, исходный DSD → {folder}",
-      editSettings: "Изменить",
-      hideSettings: "Скрыть настройки",
-      play: "Слушать",
-      previous: "Предыдущая",
-      next: "Следующая",
-      volume: "Громкость",
-      position: "Место в дорожке",
-      playerEmpty: "Дорожка ещё не выбрана",
-      spectrumOf: "Спектр · {title}",
-      shelfTitle: "Полка",
-      shelfSummary: "{albums} альб., {tracks} дор., около {size}. Подозрительных файлов: {suspicious}.",
-      skipAlbum: "Пропустить альбом",
-      spectrum: "Спектр",
-      spectrumIdle: "Курсор: время, частота и уровень. Щелчок ставит бегунок.",
-      spectrumFail: "Не удалось построить спектр.",
-      gainLossy: "Для Opus, AAC и MP3 метки громкости не пишутся: измерение лежит в levels.txt.",
-      gainDsd: "В DSD метки громкости не пишутся: измерение лежит в levels.txt.",
-      mp3Blocked: "MP3, Opus и AAC не вмещают 5.1. Выберите FLAC или стереозону.",
-      plexNeedsPcm: "Для Plex нужен PCM-формат.",
-      plexFieldsMissing: "Plex выбран, но поля не заполнены — refresh не будет отправлен.",
-      roonNeedsFolder: "Roon выбран, но папка сервера не указана — альбом не будет скопирован в watched folder.",
-      noLame: "В ffmpeg нет LAME, MP3 записать не получится.",
-      noOpus: "В ffmpeg нет libopus.",
-      noAac: "В ffmpeg нет кодировщика AAC.",
-      checkOk: "Структура в порядке.",
-      previewDone: "Фрагмент готов. {dir}",
-      requestFailed: "Запрос не прошёл",
-      needPath: "Вставьте путь к SACD ISO, DSF или DFF.",
-      needSource: "Нельзя начать: образ или полка ещё не прочитаны.",
-      needOutput: "Нельзя начать: не выбрана папка, куда сохранить.",
-      needTracks: "Нельзя начать: не отмечена ни одна дорожка.",
-      outPlaceholder: "Выберите папку",
-      doneLine: "Готово, {files}. {dir}",
-      stopped: "Остановлено. Уже записанные файлы остались в папке.",
-      tracksMeta: "{label} · {count} дор. · {time}",
-      estimateMp3: "Около {size} на {count} дор. Постоянный битрейт {bitrate} кбит/с.",
-      estimateLossy: "Около {size} на {count} дор. Ориентир {bitrate} кбит/с.",
-      estimateFlac: "Около {size} на {count} дор. Оценка до сжатия FLAC, с запасом.",
-      estimateDsd: "Около {size} на {count} дор. Размер исходного DSD64.",
-      fileOne: "{count} файл",
-      fileFew: "{count} файла",
-      fileMany: "{count} файлов",
-      khz: "кГц",
-      off: "Выкл",
-      bits: "{n} бит",
-      kb: "КБ",
-      mb: "МБ",
-      gb: "ГБ",
-      statusPending: "Ждёт",
-      statusExtracting: "Извлечение",
-      statusEncoding: "Запись",
-      statusDone: "Готово",
-      statusError: "Ошибка",
-      statusSkipped: "Пропуск",
-      statusRunning: "Идёт",
-      stereo: "Стерео",
-      multichannel: "Многоканальный",
-      channelCount: "{n} кан.",
-      language: "Язык",
-      andWord: "и",
-      helpShow: "Показать справку",
-      helpSource: "Укажите SACD ISO, DSF, DFF или папку с такими файлами. «Прочитать» показывает оглавление. «Полка» открывает сразу несколько альбомов.",
-      helpTracks: "Отметьте дорожки для записи. Порядок строк — порядок очереди. Готовую дорожку можно прослушать.",
-      helpListen: "Профиль ставит формат и качество под плеер, телефон или архив. Ниже формат и числа можно поправить.",
-      helpFormat: "FLAC хранит PCM без потерь. MP3, Opus и AAC меньше по размеру. DSF и DFF оставляют исходный DSD. Для Plex нужен PCM-формат.",
-      helpRate: "Частота PCM после перевода из DSD. 176,4 кГц — обычный выбор для Hi-Fi. 44,1 кГц ближе к компакт-диску.",
-      helpBits: "Разрядность FLAC. 24 бит сохраняет больше тихих деталей. 16 бит привычны большинству плееров.",
-      helpLowpass: "Срез убирает ультразвуковой шум DSD. 40 кГц подходит для 176,4 кГц. «Выкл» оставляет спектр как есть.",
-      helpCompression: "Сжатие FLAC меняет только размер файла, звук остаётся тем же. 8 жмёт сильнее и пишет чуть дольше.",
-      helpSave: "Сюда ляжет папка «Исполнитель — Альбом». Если такое имя уже есть, Кедр добавит (2), (3) и дальше.",
-      helpServerFolder: "Необязательная копия для сервера: Исполнитель/Альбом, дорожки «01 - Название» и cover.jpg. Сам сервер на этом шаге не вызывается.",
-      helpCover: "JPEG или PNG попадёт в файлы и в cover.jpg рядом с альбомом. Если поле пустое, Кедр ищет cover.jpg рядом с диском.",
-      helpMusicbrainz: "Запрос уходит только с этой галочкой и только с названием альбома и исполнителем. Сами файлы не отправляются.",
-      helpServer: "Нет — только локальная папка. Plex после записи может обновить библиотеку. Для Roon достаточно папки сервера: это watched folder.",
-      helpPlex: "Ключ секции — число из списка «Найти секции». Токен хранится в настройках окна и уходит только в ядро Кедра.",
-      helpCheck: "«Проверить и оценить» показывает путь и размер и ничего не пишет. «Преобразовать» записывает альбом целиком.",
-    },
-    en: {
-      title: "Kedr — SACD to FLAC, MP3, Opus, AAC, DSF, or DFF",
-      eyebrow: "macOS utility",
-      eyebrowDesktop: "Desktop app",
-      healthChecking: "Checking tools…",
-      healthUnreachable: "Could not reach the tools",
-      healthReadySoxr: "Ready",
-      healthReady: "Ready",
-      healthMissing: "Missing {tools}. {hint}",
-      hintMac: "Run scripts/install-macos.sh to install ffmpeg and build sacd_extract.",
-      hintWin: "Run scripts/install-windows.ps1 to install ffmpeg and build sacd_extract.",
-      hintOther: "Build the extractor with scripts/build-sacd-extract.sh and install ffmpeg.",
-      isoPlaceholder: "SACD ISO, DSF, DFF, or a folder",
-      filePath: "File path",
-      pickFile: "File",
-      pickShelf: "Shelf",
-      readDisc: "Read",
-      toc: "Contents",
-      discEmptyTitle: "No disc yet",
-      discEmptyCopy: "Choose an image or an extracted DSF or DFF.",
-      untitled: "Untitled",
-      unknownArtist: "Artist unknown",
-      tracksTitle: "Tracks",
-      tracksPending: "They appear after the disc is read.",
-      selectAll: "All",
-      reveal: "Show folder",
-      leadFlac: "176.4 kHz and a 40 kHz lowpass for DSD64.",
-      leadMp3: "LAME, no higher than 48 kHz.",
-      leadOpus: "Opus at 48 kHz.",
-      leadAac: "AAC, no higher than 48 kHz.",
-      leadDsf: "Sony DSF, the original DSD with no PCM conversion.",
-      leadDff: "Philips DSDIFF, the original DSD with no PCM conversion.",
-      leadHifi96: "FLAC 96 kHz, 24-bit. Headroom without an archive-sized file.",
-      leadHifiCd: "FLAC 44.1 kHz, 16-bit. Plays on most hi-fi players.",
-      leadPhoneOpus: "Opus at 320 kbps. More albums on a phone.",
-      leadPhoneAac: "AAC at 256 kbps, when the player has no Opus.",
-      leadArchive: "FLAC 352.8 kHz, 24-bit. The DSD64 maximum.",
-      outputTitle: "Output",
-      listen: "Where you listen",
-      listenHint: "A profile sets the format and quality. You can still pick the file format below.",
-      listenHifi: "Hi-Fi player",
-      listenPhone: "Phone",
-      listenArchive: "Archive",
-      variant: "Variant",
-      variantHifi: "Quality",
-      variantPhone: "Codec",
-      variantArchiveKind: "What to keep",
-      variantHifi96: "24/96",
-      variantHifiCd: "16/44.1",
-      variantOpus: "Opus 320",
-      variantAac: "AAC 256",
-      variantArchive: "352.8/24",
-      variantDsf: "DSF",
-      variantDff: "DFF",
-      askListen: "Where will you listen? A profile on the right fills in the settings.",
-      format: "Format",
-      formatFile: "File format",
-      formatLossless: "Lossless PCM",
-      formatLossy: "Lossy",
-      formatDsd: "Original DSD",
-      metaSection: "Folder and tags",
-      sampleRate: "Sample rate",
-      bitDepth: "Bit depth",
-      bitrate: "Bitrate, kbps",
-      lowpass: "Lowpass",
-      compression: "FLAC compression",
-      saveTo: "Save to",
-      folderPath: "Album folder",
-      serverFolder: "Server folder",
-      serverFolderPlaceholder: "Server folder",
-      serverFolderPath: "Server folder",
-      serverFolderHint: "When this path is set, the album is copied here as Artist/Album, with tracks named “01 - Title” and cover.jpg. The server is not called at this step. On a local disk Roon picks up the album immediately. On NAS/SMB it appears after the next automatic rescan (this can take hours). Manual path in Roon: Settings → Storage → three dots next to the folder → Force Rescan.",
-      pickFolder: "Folder",
-      tagArtist: "Artist",
-      tagAlbum: "Album",
-      cover: "Cover",
-      coverPlaceholder: "cover.jpg",
-      coverPath: "Cover file",
-      pickCover: "Cover",
-      musicbrainz: "Fill empty tags from MusicBrainz",
-      musicbrainzHint: "Files stay on this machine. A MusicBrainz request, with the album and artist names, goes out only when this box is checked.",
-      serverSection: "Server",
-      serverKind: "Notify after writing",
-      serverNone: "None",
-      serverPlex: "Plex",
-      serverRoon: "Roon",
-      plexHost: "Host",
-      plexPort: "Port",
-      plexToken: "Token",
-      plexSection: "Section key",
-      plexFindSections: "Find sections",
-      plexSectionsEmpty: "Plex returned no sections.",
-      plexHint: "These values go only to the Kedr core. If Plex does not answer, the album stays on disk.",
-      opusCover: "Opus in this ffmpeg does not accept an embedded cover. The audio is still written in full.",
-      dffCover: "DFF stores the title and artist. The cover goes into ID3, and not every player reads it.",
-      convert: "Convert to {format}",
-      check: "Check and estimate",
-      pause: "Pause",
-      resume: "Resume",
-      cancel: "Stop",
-      skip: "Skip",
-      previewTrack: "30 s",
-      moveUp: "Up",
-      moveDown: "Down",
-      queueHint: "Row order is the queue order. Pause waits for the next track.",
-      shelfHint: "Pause and skip apply to the album.",
-      statusMeasure: "Measuring loudness",
-      saveInside: "The save folder is the source. Files will land beside it.",
-      settingsLine: "{rate}{extra} · lowpass {lowpass} → {folder}",
-      settingsLineDsd: "{format}, original DSD → {folder}",
-      editSettings: "Edit",
-      hideSettings: "Hide settings",
-      play: "Play",
-      previous: "Previous",
-      next: "Next",
-      volume: "Volume",
-      position: "Position in the track",
-      playerEmpty: "No track chosen yet",
-      spectrumOf: "Spectrum · {title}",
-      shelfTitle: "Shelf",
-      shelfSummary: "{albums} albums, {tracks} tracks, about {size}. Suspicious files: {suspicious}.",
-      skipAlbum: "Skip album",
-      spectrum: "Spectrum",
-      spectrumIdle: "Hover for time, frequency and level. Click moves the playhead.",
-      spectrumFail: "Could not draw the spectrum.",
-      gainLossy: "Opus, AAC, and MP3 do not get loudness tags. The reading is in levels.txt.",
-      gainDsd: "DSD files do not get loudness tags. The reading is in levels.txt.",
-      mp3Blocked: "MP3, Opus, and AAC cannot hold 5.1. Choose FLAC or the stereo area.",
-      plexNeedsPcm: "Plex needs a PCM format.",
-      plexFieldsMissing: "Plex is selected, but the fields are empty — refresh will not be sent.",
-      roonNeedsFolder: "Roon is selected, but the server folder is empty — the album will not be copied to the watched folder.",
-      noLame: "This ffmpeg has no LAME, so MP3 cannot be written.",
-      noOpus: "This ffmpeg has no libopus.",
-      noAac: "This ffmpeg has no AAC encoder.",
-      checkOk: "The structure looks fine.",
-      previewDone: "Preview ready. {dir}",
-      requestFailed: "The request failed",
-      needPath: "Enter a path to a SACD ISO, a DSF, or a DFF.",
-      needSource: "Cannot start: read an image or a shelf first.",
-      needOutput: "Cannot start: choose a folder to save into.",
-      needTracks: "Cannot start: no track is selected.",
-      outPlaceholder: "Choose a folder",
-      doneLine: "Done, {files}. {dir}",
-      stopped: "Stopped. Files already written remain in the folder.",
-      tracksMeta: "{label} · {count} tracks · {time}",
-      estimateMp3: "About {size} for {count} tracks. Constant bitrate {bitrate} kbps.",
-      estimateLossy: "About {size} for {count} tracks. Around {bitrate} kbps.",
-      estimateFlac: "About {size} for {count} tracks. A rough size before FLAC compression.",
-      estimateDsd: "About {size} for {count} tracks. The size of the original DSD64.",
-      fileOne: "{count} file",
-      fileFew: "{count} files",
-      fileMany: "{count} files",
-      khz: "kHz",
-      off: "Off",
-      bits: "{n}-bit",
-      kb: "KB",
-      mb: "MB",
-      gb: "GB",
-      statusPending: "Waiting",
-      statusExtracting: "Extracting",
-      statusEncoding: "Writing",
-      statusDone: "Done",
-      statusError: "Error",
-      statusSkipped: "Skipped",
-      statusRunning: "Running",
-      stereo: "Stereo",
-      multichannel: "Multichannel",
-      channelCount: "{n} ch",
-      language: "Language",
-      andWord: "and",
-      helpShow: "Show help",
-      helpSource: "Choose a SACD ISO, DSF, DFF, or a folder of those files. Read shows the contents. Shelf opens several albums at once.",
-      helpTracks: "Mark the tracks to write. Row order is the queue order. A finished track can be played.",
-      helpListen: "A profile sets format and quality for a player, a phone, or an archive. You can still change the format and numbers below.",
-      helpFormat: "FLAC keeps PCM without loss. MP3, Opus, and AAC are smaller. DSF and DFF keep the original DSD. Plex needs a PCM format.",
-      helpRate: "PCM sample rate after DSD conversion. 176.4 kHz is the usual Hi-Fi choice. 44.1 kHz is closer to a compact disc.",
-      helpBits: "FLAC bit depth. 24-bit keeps more quiet detail. 16-bit is familiar to most players.",
-      helpLowpass: "The lowpass removes DSD ultrasonic noise. 40 kHz fits 176.4 kHz. Off leaves the spectrum as it is.",
-      helpCompression: "FLAC compression changes only the file size. The sound stays the same. 8 packs tighter and writes a little slower.",
-      helpSave: "The album folder will be “Artist — Album”. If that name already exists, Kedr adds (2), (3), and so on.",
-      helpServerFolder: "An optional server copy: Artist/Album, tracks named “01 - Title”, and cover.jpg. The server itself is not called at this step.",
-      helpCover: "A JPEG or PNG goes into the files and into cover.jpg beside the album. If the field is empty, Kedr looks for cover.jpg next to the disc.",
-      helpMusicbrainz: "The request is sent only with this box checked, and only with the album and artist names. The files themselves are not uploaded.",
-      helpServer: "None writes only the local folder. Plex can refresh the library after writing. Roon only needs the server folder: that is a watched folder.",
-      helpPlex: "The section key is the number from Find sections. The token stays in the window settings and goes only to the Kedr core.",
-      helpCheck: "Check and estimate shows the path and size and writes nothing. Convert writes the album in one finished folder.",
-    },
-  };
-
-  const SERVER = {
-    "Не выбрано ни одной дорожки.": "No tracks selected.",
-    "MP3 хранит только моно и стерео. Для многоканальной зоны выберите FLAC.": "MP3 holds only mono and stereo. Choose FLAC for the multichannel area.",
-    "В ffmpeg нет кодировщика LAME. На Mac: brew reinstall ffmpeg.": "This ffmpeg has no LAME encoder. On a Mac: brew reinstall ffmpeg.",
-    "Укажите папку, куда сохранить файлы.": "Choose a folder for the files.",
-    "Папка назначения оказалась файлом.": "The destination is a file, not a folder.",
-    "sacd_extract не создал DSF.": "sacd_extract did not create a DSF.",
-    "sacd_extract не создал DFF.": "sacd_extract did not create a DFF.",
-    "Читаю образ": "Reading the disc",
-    "Готово": "Done",
-    "Остановлено": "Stopped",
-    "DSD-файл уже извлечён": "The DSD file is already extracted",
-    "Извлекаю DSD из образа": "Extracting DSD from the image",
-    "На этом диске нет стереофонической зоны.": "This disc has no stereo area.",
-    "На этом диске нет многоканальной зоны.": "This disc has no multichannel area.",
-    "Формат: FLAC или MP3.": "Format must be FLAC or MP3.",
-    "Формат: FLAC, MP3, Opus или AAC.": "Format must be FLAC, MP3, Opus, or AAC.",
-    "Формат: FLAC, MP3, Opus, AAC, DSF или DFF.": "Format must be FLAC, MP3, Opus, AAC, DSF, or DFF.",
-    "Для FLAC частота: 88,2, 176,4 или 352,8 кГц.": "FLAC sample rate must be 88.2, 176.4, or 352.8 kHz.",
-    "Для FLAC частота: 44,1, 88,2, 96, 176,4 или 352,8 кГц.": "FLAC sample rate must be 44.1, 88.2, 96, 176.4, or 352.8 kHz.",
-    "Для Opus частота 48 кГц.": "Opus sample rate must be 48 kHz.",
-    "Битрейт Opus: 128, 192, 256 или 320 кбит/с.": "Opus bitrate must be 128, 192, 256, or 320 kbps.",
-    "Для AAC частота 44,1 или 48 кГц.": "AAC sample rate must be 44.1 or 48 kHz.",
-    "Битрейт AAC: 128, 192, 256 или 320 кбит/с.": "AAC bitrate must be 128, 192, 256, or 320 kbps.",
-    "MP3, Opus и AAC хранят только моно и стерео. Для многоканальной зоны выберите FLAC.": "MP3, Opus, and AAC hold only mono and stereo. Choose FLAC for the multichannel area.",
-    "В ffmpeg нет кодировщика Opus. На Mac: brew reinstall ffmpeg.": "This ffmpeg has no Opus encoder. On a Mac: brew reinstall ffmpeg.",
-    "В ffmpeg нет кодировщика AAC.": "This ffmpeg has no AAC encoder.",
-    "Обложка: JPEG или PNG.": "Cover art must be JPEG or PNG.",
-    "Для фрагмента выберите одну дорожку.": "Choose one track for the preview.",
-    "Для фрагмента укажите одну дорожку: --tracks 1": "Pass one track for the preview: --tracks 1",
-    "В дорожке нечего нарезать.": "There is nothing in this track to cut.",
-    "Сначала дождитесь текущей задачи.": "Wait for the current task to finish.",
-    "Эта дорожка уже завершена.": "This track is already finished.",
-    "Эту дорожку уже нельзя передвинуть.": "This track can no longer be moved.",
-    "Сдвиг очереди: −1 или 1.": "Queue move must be −1 or 1.",
-    "На диске нет такой дорожки.": "That track is not on the disc.",
-    "Пауза. Текущая дорожка допишется.": "Paused. The current track will finish.",
-    "Продолжаю": "Resuming",
-    "Считаю громкость": "Measuring loudness",
-    "Plex: альбом на месте, токен не задан, рескан пропущен.": "Plex: the album is in place, no token was given, rescan skipped.",
-    "альбом на месте, рескан можно запустить в Plex": "The album is in place. A rescan can be started in Plex.",
-    "Все дорожки пропущены": "Every track was skipped",
-    "Готово, часть дорожек с ошибкой": "Done, some tracks failed",
-    "Готово": "Done",
-    "Файл пустой или не записался.": "The file is empty or was not written.",
-    "В файле нет звука.": "The file has no audio.",
-    "Длина файла не сходится с дорожкой.": "The file length does not match the track.",
-    "Не удалось проверить готовый файл.": "The finished file could not be checked.",
-    "Размер DSF не сходится с заголовком.": "The DSF size does not match its header.",
-    "В DSF нет блока fmt.": "The DSF has no fmt block.",
-    "Файл не похож на DSF.": "This file does not look like a DSF.",
-    "Файл не похож на DFF.": "This file does not look like a DFF.",
-    "Нужен файл DSF или DFF.": "A DSF or DFF file is required.",
-    "В DSF нет звуковых данных.": "The DSF has no audio data.",
-    "Этот DFF хранит DST. Нужен несжатый DSD.": "This DFF stores DST. Uncompressed DSD is required.",
-    "Не удалось записать DSD.": "The DSD file could not be written.",
-    "Не удалось подготовить DSD для прослушивания.": "The DSD file could not be prepared for playback.",
-    "В заголовке DSF странное число каналов.": "The DSF header has an unexpected channel count.",
-    "В заголовке DSF слишком низкая частота DSD.": "The DSF header sample rate is too low.",
-    "В заголовке DSF нулевая длина.": "The DSF header says the length is zero.",
-    "DSF короче, чем обещает счётчик сэмплов.": "The DSF is shorter than its sample count.",
-    "Свободного места меньше, чем займёт результат.": "There is less free space than the result needs.",
-    "Разрядность FLAC: 16 или 24 бита.": "FLAC bit depth must be 16 or 24.",
-    "Сжатие FLAC — от 0 до 8.": "FLAC compression must be from 0 to 8.",
-    "Для MP3 частота 44,1 или 48 кГц. Выше MPEG не хранит.": "MP3 sample rate must be 44.1 or 48 kHz. MPEG does not store anything higher.",
-    "Битрейт MP3: 128, 192, 256 или 320 кбит/с.": "MP3 bitrate must be 128, 192, 256, or 320 kbps.",
-    "Частота среза должна быть от 0 до 80 кГц.": "The lowpass must be from 0 to 80 kHz.",
-    "Срез выше частоты Найквиста для выбранной дискретизации. Уменьшите срез или поднимите частоту.": "The lowpass is above the Nyquist frequency for this sample rate. Lower the lowpass or raise the rate.",
-    "Не найден ffmpeg. На Mac: brew install ffmpeg. Без него DSD не во что переводить: FLAC хранит PCM.": "ffmpeg was not found. On a Mac: brew install ffmpeg. DSD has to become PCM before it can be stored as FLAC.",
-    "Не найден ffmpeg. На Windows выполните scripts/install-windows.ps1. Без него DSD не во что переводить: FLAC хранит PCM.": "ffmpeg was not found. On Windows, run scripts/install-windows.ps1. DSD has to become PCM before it can be stored as FLAC.",
-    "Не найден ffmpeg. Поставьте пакет ffmpeg. Без него DSD не во что переводить: FLAC хранит PCM.": "ffmpeg was not found. Install the ffmpeg package. DSD has to become PCM before it can be stored as FLAC.",
-    "Не найден ffprobe. Он ставится вместе с ffmpeg.": "ffprobe was not found. It is installed together with ffmpeg.",
-    "Не найден sacd_extract. На Mac выполните scripts/install-macos.sh — скрипт соберёт его из sacd-ripper. Обычный ffmpeg образ SACD не читает.": "sacd_extract was not found. On a Mac, run scripts/install-macos.sh. It builds the tool from sacd-ripper. Ordinary ffmpeg cannot read a SACD image.",
-    "Не найден sacd_extract. На Windows выполните scripts/install-windows.ps1 — скрипт соберёт его из sacd-ripper. Обычный ffmpeg образ SACD не читает.": "sacd_extract was not found. On Windows, run scripts/install-windows.ps1. It builds the tool from sacd-ripper. Ordinary ffmpeg cannot read a SACD image.",
-    "Не найден sacd_extract. Соберите его скриптом scripts/build-sacd-extract.sh из sacd-ripper. Обычный ffmpeg образ SACD не читает.": "sacd_extract was not found. Build it with scripts/build-sacd-extract.sh from sacd-ripper. Ordinary ffmpeg cannot read a SACD image.",
-    "Укажите путь к SACD ISO или DSF.": "Enter a path to a SACD ISO or a DSF.",
-    "Нужен файл, а не папка.": "A file is required, not a folder.",
-    "В папке нет SACD ISO и DSF.": "The folder has no SACD ISO or DSF files.",
-    "В папке нет SACD ISO, DSF и DFF.": "The folder has no SACD ISO, DSF, or DFF files.",
-    "Укажите папку с дисками или один файл.": "Enter a folder of discs, or one file.",
-    "Нужен образ SACD (.iso), файл DSF или папка с ними.": "A SACD image (.iso), a DSF file, or a folder of them is required.",
-    "Нужен образ SACD (.iso), файл DSF или DFF, либо папка с ними.": "A SACD image (.iso), a DSF or DFF file, or a folder of them is required.",
-    "В очереди нет такого альбома.": "That album is not in the queue.",
-    "Этот альбом уже завершён.": "This album is already finished.",
-    "Готово, часть альбомов с ошибкой": "Done, some albums failed",
-    "Все альбомы пропущены": "Every album was skipped",
-    "Не удалось измерить громкость и пики.": "Loudness and peaks could not be measured.",
-    "Не удалось построить спектрограмму.": "The spectrogram could not be drawn.",
-    "ffmpeg не сообщил громкость EBU R128.": "ffmpeg did not report an EBU R128 loudness.",
-    "ffmpeg не сообщил пик.": "ffmpeg did not report a peak.",
-    "Не удалось записать метки громкости.": "The loudness tags could not be written.",
-    "Нужен образ SACD (.iso) или файл DSD (.dsf).": "A SACD image (.iso) or a DSD file (.dsf) is required.",
-    "Нужен образ SACD (.iso) или файл DSD (.dsf, .dff).": "A SACD image (.iso) or a DSD file (.dsf, .dff) is required.",
-    "Не удалось прочитать образ. Файл не похож на SACD ISO или sacd_extract не смог его открыть.": "Could not read the image. It does not look like a SACD ISO, or sacd_extract could not open it.",
-    "ffprobe слишком долго читал файл.": "ffprobe took too long to read the file.",
-    "ffmpeg не смог прочитать этот DSD-файл.": "ffmpeg could not read this DSD file.",
-    "ffmpeg вернул непонятный ответ.": "ffmpeg returned a response that could not be read.",
-    "В файле нет звуковой дорожки.": "The file has no audio track.",
-    "Файл не похож на SACD ISO. Кедр читает образы Super Audio CD, не обычные CD, DVD или Blu-ray ISO.": "This file does not look like a SACD ISO. Kedr reads Super Audio CD images, not ordinary CD, DVD, or Blu-ray ISOs.",
-    "sacd_extract не смог вывести текст в UTF-8. Нужна локаль UTF-8.": "sacd_extract could not print text as UTF-8. A UTF-8 locale is required.",
-    "В выводе sacd_extract нет дорожек. Проверьте, что это полный образ SACD ISO.": "sacd_extract printed no tracks. Check that this is a complete SACD ISO.",
-    "Слишком большой запрос.": "The request is too large.",
-    "Не удалось разобрать запрос.": "The request could not be read.",
-    "Список дорожек должен быть массивом номеров.": "The track list must be an array of numbers.",
-    "Номера дорожек начинаются с 1.": "Track numbers start at 1.",
-    "Неизвестный диалог.": "Unknown dialog.",
-    "Окно выбора файла доступно в настольном приложении. Вставьте путь вручную.": "The file dialog is available in the desktop app. Paste the path instead.",
-    "Этой папки уже нет.": "That folder is no longer there.",
-    "Открыть папку из этой среды нельзя. Путь есть в строке результата.": "This environment cannot open the folder. The path is in the result line.",
-    "Нет такой страницы.": "No such page.",
-    "Задача не найдена.": "The job was not found.",
-    "Проверьте числа в настройках.": "Check the numbers in the settings.",
-    "Нет такого запроса.": "No such request.",
-    "Файл интерфейса не найден.": "The interface file was not found.",
-    "Обложки нет: cover.jpg рядом с альбомом не появится.": "There is no cover: cover.jpg will not appear next to the album.",
-    "Укажите папку сервера.": "Choose a server folder.",
-    "Укажите хост Plex.": "Enter the Plex host.",
-    "Для Plex нужен PCM-формат.": "Plex needs a PCM format.",
-    "Plex вернул непонятный ответ.": "Plex returned a response that could not be read.",
-    "Не удалось записать cover.jpg.": "cover.jpg could not be written.",
-    "Проверка, без записи.": "Check only, nothing is written.",
-    "Для фрагмента проверка без записи не нужна.": "A preview does not need a dry run.",
-    "В папке сервера свободного места меньше, чем займёт результат.": "The server folder has less free space than the result needs.",
-  };
-
-  const PATTERNS = [
-    [/^Файл не найден: ([\s\S]+)$/, (match) => `File not found: ${match[1]}`],
-    [/^Папка не найдена: ([\s\S]+)$/, (match) => `Folder not found: ${match[1]}`],
-    [/^(\d+) альб\., (\d+) дор\., около (.+)\. Подозрительных файлов: (\d+)\.$/, (match) => `${match[1]} albums, ${match[2]} tracks, about ${match[3]}. Suspicious files: ${match[4]}.`],
-    [/^На диске нет дорожек: (.+)\.$/, (match) => `These tracks are not on the disc: ${match[1]}.`],
-    [/^Не нашёл DSF для дорожек (.+)\. В папке: (.+)\.$/, (match) => `No DSF for tracks ${match[1]}. In the folder: ${match[2]}.`],
-    [/^Не нашёл DFF для дорожек (.+)\. В папке: (.+)\.$/, (match) => `No DFF for tracks ${match[1]}. In the folder: ${match[2]}.`],
-    [/^Дорожка (\d+): ([\s\S]+)$/, (match) => `Track ${match[1]}: ${match[2]}`],
-    [/^Не удалось запустить (.+): ([\s\S]+)$/, (match) => `Could not start ${match[1]}: ${match[2]}`],
-    [/^Сбой преобразования: ([\s\S]+)$/, (match) => `Conversion failed: ${match[1]}`],
-    [/^Пишу (FLAC|MP3|Opus|AAC|DSF|DFF)$/, (match) => `Writing ${match[1]}`],
-    [/^Пишу фрагмент (FLAC|MP3|Opus|AAC|DSF|DFF)$/, (match) => `Writing a ${match[1]} preview`],
-    [/^Обложка не найдена: ([\s\S]+)$/, (match) => `Cover not found: ${match[1]}`],
-    [/^Ожидался (FLAC|MP3|Opus|AAC|DSF|DFF), получился другой кодек\.$/, (match) => `Expected ${match[1]}, got a different codec.`],
-    [/^Не удалось прочитать DSF: ([\s\S]+)$/, (match) => `Could not read the DSF: ${match[1]}`],
-    [/^Дорожка (\d+): нулевая длина\.$/, (match) => `Track ${match[1]}: the length is zero.`],
-    [/^Будет преобразовано (\d+) дор\., около (.+)\. Подозрительных файлов: (\d+)\.$/, (match) => `Will convert ${match[1]} tracks, about ${match[2]}. Suspicious files: ${match[3]}.`],
-    [/^sacd_extract завершился с кодом (\d+)\.$/, (match) => `sacd_extract exited with code ${match[1]}.`],
-    [/^Plex: проверка, секция (.+), путь (.+)$/, (match) => `Plex: check, section ${match[1] === "музыкальная" ? "music" : match[1]}, path ${match[2]}`],
-    [/^Plex: скопировать и обновить, секция (.+), путь (.+)$/, (match) => `Plex: copy and refresh, section ${match[1] === "музыкальная" ? "music" : match[1]}, path ${match[2]}`],
-    [/^Plex: обновить, секция (.+), путь (.+)$/, (match) => `Plex: refresh, section ${match[1] === "музыкальная" ? "music" : match[1]}, path ${match[2]}`],
-    [/^Plex ответил (\d+)\.$/, (match) => `Plex answered ${match[1]}.`],
-    [/^Plex обновлён: ([\s\S]+)$/, (match) => `Plex refreshed: ${match[1]}`],
-    [/^Plex не обновлён: ([\s\S]+)\. Альбом уже записан\.$/, (match) => `Plex was not refreshed: ${match[1]}. The album is already written.`],
-    [/^Локальная папка: ([\s\S]+)$/, (match) => `Local folder: ${match[1]}`],
-    [/^Папка сервера: ([\s\S]+)$/, (match) => `Server folder: ${match[1]}`],
-    [/^Файлы:$/, () => "Files:"],
-  ];
-
-  function negotiate(saved, tags) {
-    if (saved === "ru" || saved === "en") return saved;
-    const list = tags && tags.length ? tags : [];
-    for (const tag of list) {
-      const base = String(tag || "").toLowerCase().replace("_", "-").split("-")[0];
-      if (base === "ru" || base === "en") return base;
-    }
-    return "en";
-  }
+  const SITE = "https://kedr-sacd.ru/app-i18n";
+  const CACHE_CATALOG = "kedr-i18n-catalog";
+  const CACHE_PACK = "kedr-i18n-pack:";
+  const packs = {};
+  let catalog = { version: 0, locales: [] };
 
   function fill(template, vars) {
     let text = template;
@@ -549,42 +14,170 @@
     return text;
   }
 
+  function localeIds() {
+    return catalog.locales.map((item) => item.id);
+  }
+
+  function known(locale) {
+    return localeIds().includes(locale) || Boolean(packs[locale]);
+  }
+
+  function negotiate(saved, tags) {
+    if (known(saved)) return saved;
+    const list = tags && tags.length ? tags : [];
+    for (const tag of list) {
+      const base = String(tag || "").toLowerCase().replace("_", "-").split("-")[0];
+      if (known(base)) return base;
+    }
+    if (known("en")) return "en";
+    if (known("ru")) return "ru";
+    return localeIds()[0] || "ru";
+  }
+
+  function readCache(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  function writeCache(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_error) {
+      /* private mode or quota */
+    }
+  }
+
+  async function fetchJson(url) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  }
+
+  function sources() {
+    const list = [];
+    if (typeof location !== "undefined" && location.origin && location.origin !== "null") {
+      list.push(`${location.origin}/app-i18n`);
+    }
+    list.push(SITE);
+    return list;
+  }
+
+  async function fetchFromSources(name) {
+    let lastError = null;
+    for (const base of sources()) {
+      try {
+        return await fetchJson(`${base}/${name}`);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error(name);
+  }
+
+  function rememberCatalog(next) {
+    if (!next || !Array.isArray(next.locales) || !next.locales.length) return false;
+    catalog = next;
+    writeCache(CACHE_CATALOG, next);
+    return true;
+  }
+
+  function rememberPack(pack) {
+    if (!pack || !pack.id || !pack.text) return false;
+    packs[pack.id] = pack;
+    writeCache(CACHE_PACK + pack.id, pack);
+    return true;
+  }
+
+  async function ensure(locale) {
+    if (packs[locale]) return packs[locale];
+    const cached = readCache(CACHE_PACK + locale);
+    if (cached) rememberPack(cached);
+    try {
+      rememberPack(await fetchFromSources(`${locale}.json`));
+    } catch (_error) {
+      if (!packs[locale]) throw _error;
+    }
+    return packs[locale];
+  }
+
+  async function load(options) {
+    if (options && options.catalog && options.packs) {
+      rememberCatalog(options.catalog);
+      for (const pack of options.packs) rememberPack(pack);
+      return true;
+    }
+    const cachedCatalog = readCache(CACHE_CATALOG);
+    if (cachedCatalog) rememberCatalog(cachedCatalog);
+    try {
+      rememberCatalog(await fetchFromSources("index.json"));
+    } catch (_error) {
+      if (!catalog.locales.length) return false;
+    }
+    const wanted = negotiate(savedLocale(), typeof navigator !== "undefined"
+      ? (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language])
+      : []);
+    try {
+      await ensure(wanted);
+    } catch (_error) {
+      return Boolean(packs[wanted] || Object.keys(packs).length);
+    }
+    return true;
+  }
+
+  function packFor(locale) {
+    return packs[locale] || packs.en || packs.ru || null;
+  }
+
   function mount(locale) {
-    const lang = locale === "ru" ? "ru" : "en";
+    const pack = packFor(locale);
+    const lang = pack ? pack.id : (locale === "ru" ? "ru" : "en");
+    const text = pack ? pack.text : {};
+    const fallback = packs.en ? packs.en.text : {};
 
     function t(key, vars) {
-      const template = TEXT[lang][key] ?? TEXT.en[key] ?? key;
+      const template = text[key] ?? fallback[key] ?? key;
       return fill(template, vars);
     }
 
-    function serverText(text) {
-      if (!text || lang === "ru") return text || "";
-      if (SERVER[text]) return SERVER[text];
-      for (const [pattern, render] of PATTERNS) {
-        const match = pattern.exec(text);
-        if (match) return render(match);
+    function serverText(value) {
+      if (!value) return "";
+      if (!pack || pack.id === "ru" || (!Object.keys(pack.server || {}).length && !(pack.patterns || []).length)) {
+        return value;
       }
-      return text;
+      if (pack.server && pack.server[value]) return pack.server[value];
+      for (const rule of pack.patterns || []) {
+        const match = new RegExp(rule.re, rule.flags || "").exec(value);
+        if (!match) continue;
+        return String(rule.to).replace(/\$(\d+)/g, (_all, index) => {
+          const captured = match[Number(index)] || "";
+          return rule.music && captured === "музыкальная" ? "music" : captured;
+        });
+      }
+      return value;
     }
 
     function formatHz(value) {
       const khz = value / 1000;
       const raw = Number.isInteger(khz) ? String(khz) : khz.toFixed(1);
-      const shown = lang === "ru" ? raw.replace(".", ",") : raw;
+      const shown = pack && pack.decimalComma ? raw.replace(".", ",") : raw;
       return `${shown} ${t("khz")}`;
     }
 
     function formatBytes(size) {
       const gb = size >= 1024 ** 3;
       const mb = size >= 1024 ** 2;
-      const value = gb ? size / 1024 ** 3 : mb ? size / 1024 ** 2 : size / 1024;
-      const digits = gb ? value.toFixed(1) : String(Math.round(value));
-      const shown = lang === "ru" ? digits.replace(".", ",") : digits;
+      const amount = gb ? size / 1024 ** 3 : mb ? size / 1024 ** 2 : size / 1024;
+      const digits = gb ? amount.toFixed(1) : String(Math.round(amount));
+      const shown = pack && pack.decimalComma ? digits.replace(".", ",") : digits;
       return `${shown} ${t(gb ? "gb" : mb ? "mb" : "kb")}`;
     }
 
     function filesLabel(count) {
-      if (lang !== "ru") return t(count === 1 ? "fileOne" : "fileMany", { count });
+      if (!pack || pack.plural !== "ru") return t(count === 1 ? "fileOne" : "fileMany", { count });
       const mod100 = Math.abs(count) % 100;
       const mod10 = mod100 % 10;
       if (mod100 > 10 && mod100 < 20) return t("fileMany", { count });
@@ -634,11 +227,21 @@
     }
   }
 
-  const api = { TEXT, negotiate, mount, savedLocale };
+  function locales() {
+    return catalog.locales.slice();
+  }
+
+  function ready() {
+    return Object.keys(packs).length > 0;
+  }
+
+  const api = { load, ensure, negotiate, mount, savedLocale, locales, ready };
   if (typeof window !== "undefined") window.KedrI18n = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   if (typeof document !== "undefined" && typeof navigator !== "undefined" && typeof localStorage !== "undefined") {
+    const cachedCatalog = readCache(CACHE_CATALOG);
+    if (cachedCatalog) rememberCatalog(cachedCatalog);
     const tags = navigator.languages && navigator.languages.length
       ? navigator.languages
       : [navigator.language];
