@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kedr — local SACD converter to FLAC with batch processing (macOS, Windows)</title>
-  <meta name="description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, Opus, and AAC. Batch processing of albums, with no cloud and no telemetry. macOS and Windows, MIT license.">
+  <title>Kedr — SACD to FLAC converter with multichannel 5.1 and gapless (macOS, Windows)</title>
+  <meta name="description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, multichannel 5.0, 5.1, and 7.1, and seamless albums. No cloud and no telemetry. macOS and Windows, MIT license.">
   <link rel="canonical" href="https://kedr-sacd.ru/en/">
   <link rel="alternate" hreflang="ru" href="https://kedr-sacd.ru/">
   <link rel="alternate" hreflang="en" href="https://kedr-sacd.ru/en/">
@@ -23,13 +23,13 @@
   <meta property="og:locale:alternate" content="pt_BR">
   <meta property="og:locale:alternate" content="it_IT">
   <meta property="og:url" content="https://kedr-sacd.ru/en/">
-  <meta property="og:title" content="Kedr — local SACD converter to FLAC with batch processing (macOS, Windows)">
-  <meta property="og:description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, Opus, and AAC. Batch processing of albums, with no cloud and no telemetry. macOS and Windows, MIT license.">
+  <meta property="og:title" content="Kedr — SACD to FLAC converter with multichannel 5.1 and gapless (macOS, Windows)">
+  <meta property="og:description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, multichannel 5.0, 5.1, and 7.1, and seamless albums. No cloud and no telemetry. macOS and Windows, MIT license.">
   <meta property="og:image" content="https://kedr-sacd.ru/window.png?v=3">
   <meta property="og:image:alt" content="Kedr window: album, DSF write, track spectrum, and player at the bottom">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Kedr — local SACD converter to FLAC with batch processing (macOS, Windows)">
-  <meta name="twitter:description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, Opus, and AAC. Batch processing of albums, with no cloud and no telemetry. macOS and Windows, MIT license.">
+  <meta name="twitter:title" content="Kedr — SACD to FLAC converter with multichannel 5.1 and gapless (macOS, Windows)">
+  <meta name="twitter:description" content="Kedr is a local SACD converter: ISO and DSF to FLAC, multichannel 5.0, 5.1, and 7.1, and seamless albums. No cloud and no telemetry. macOS and Windows, MIT license.">
   <meta name="twitter:image" content="https://kedr-sacd.ru/window.png?v=3">
   <meta name="twitter:image:alt" content="Kedr window: album, DSF write, track spectrum, and player at the bottom">
   <meta name="yandex-verification" content="897a7239f3993282" />
@@ -44,15 +44,21 @@
   "@type": "SoftwareApplication",
   "name": "Kedr",
   "alternateName": "Кедр",
-  "description": "Kedr is a local SACD converter: ISO and DSF to FLAC, Opus, and AAC. Batch processing of albums, with no cloud and no telemetry. macOS and Windows, MIT license.",
+  "description": "Kedr is a local SACD converter: ISO and DSF to FLAC, multichannel 5.0, 5.1, and 7.1, and seamless albums. No cloud and no telemetry. macOS and Windows, MIT license.",
   "url": "https://kedr-sacd.ru/en/",
   "image": "https://kedr-sacd.ru/window.png",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "macOS, Windows",
-  "softwareVersion": "2.1.0",
+  "softwareVersion": "2.2.0",
   "downloadUrl": [
-    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg",
-    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe"
+    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-macos.dmg",
+    "https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-windows.exe"
+  ],
+  "featureList": [
+    "SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, DSF, and DFF",
+    "Multichannel 5.0, 5.1, and 7.1 to FLAC with an explicit channel layout",
+    "Seamless (gapless) album conversion",
+    "Batch processing and command line"
   ],
   "license": "https://opensource.org/license/mit",
   "offers": {
@@ -120,10 +126,10 @@
         <h1><span data-i18n="heroTitle">Kedr converts</span><br><span class="hl" data-i18n="heroHighlight">SACD ISO to FLAC, DSF, or DFF</span></h1>
         <p class="lead" data-i18n="heroLead">For macOS and Windows, with a command line. Input is ISO, DSF, or DFF. A profile sets FLAC, Opus, or the original DSD. For each finished track Kedr draws a spectrum and lets you listen.</p>
         <div class="actions" id="download">
-          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg" data-i18n="downloadMac">Download for macOS</a>
-          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="downloadWin">Download for Windows</a>
+          <a class="btn primary" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-macos.dmg" data-i18n="downloadMac">Download for macOS</a>
+          <a class="btn" href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-windows.exe" data-i18n="downloadWin">Download for Windows</a>
         </div>
-        <p class="aside"><span data-i18n="versionAside">Version 2.1.0. Won’t open on a Mac?</span> <a href="#faq" data-i18n="howToOpen">How to launch</a></p>
+        <p class="aside"><span data-i18n="versionAside">Version 2.2.0. Won’t open on a Mac?</span> <a href="#faq" data-i18n="howToOpen">How to launch</a></p>
       </div>
       <figure class="frame">
         <img
@@ -183,7 +189,7 @@
           <h2 id="perks" data-i18n="perksTitle">What a disc needs,<br><span class="hl">and nothing extra</span></h2>
         </div>
       </div>
-      <p class="lead perks-lead" data-i18n="perksLead">Hi-Fi is FLAC 24/96 or 16/44.1. Phone is Opus 320 or AAC 256. Archive is FLAC 24/352.8. Original DSD is written as DSF or DFF, without converting to PCM. You can still adjust the profile.</p>
+      <p class="lead perks-lead" data-i18n="perksLead">Hi-Fi is FLAC 24/96 or 16/44.1. Phone is Opus 320 or AAC 256. Archive is FLAC 24/352.8. Original DSD is written as DSF or DFF, without converting to PCM. Multichannel 5.0, 5.1, and 7.1 go to FLAC too. You can still adjust the profile.</p>
       <ul class="perks">
         <li class="featured">
           <h3 data-i18n="perk1Title">A spectrum for every finished track.</h3>
@@ -200,6 +206,14 @@
         <li>
           <h3 data-i18n="perk4Title">Tags, cover, and loudness without rewriting samples.</h3>
           <p data-i18n="perk4Text">A name you type wins over autofill. ReplayGain is written into FLAC from one measurement. For MP3, Opus, AAC, DSF, and DFF the same numbers sit in levels.txt.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk5Title">Multichannel 5.0, 5.1, and 7.1 to FLAC.</h3>
+          <p data-i18n="perk5Text">The channel layout is written into the FLAC metadata: 5.1(side) by default. The Side/Back switch and --surround help when the surround channels are silent or come from the wrong speakers.</p>
+        </li>
+        <li>
+          <h3 data-i18n="perk6Title">Seamless (gapless) album.</h3>
+          <p data-i18n="perk6Text">A live concert, an opera, or a mix is written as one continuous stream and cut into tracks: the filters are not restarted, so there is no click at a boundary. A gapless player is required.</p>
         </li>
       </ul>
       <div class="shots">
@@ -296,7 +310,7 @@
           <details>
             <summary data-i18n="faqDownloadQ">Where to download the SACD converter for Windows</summary>
             <p data-i18n="faqDownloadA">The build for Windows 10 and 11 (x64) sits in the GitHub releases and on kedr-sacd.ru. It is a one-click installer: it installs into your user profile and needs no administrator rights. ffmpeg and the SACD extractor are already inside, so nothing else has to be installed. The file is not signed, so SmartScreen asks for confirmation on the first launch. The .dmg for Apple Silicon macOS is there too.</p>
-            <p class="faq-links"><a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe" data-i18n="faqDownloadLink">Download for Windows: kedr-windows.exe (GitHub)</a></p>
+            <p class="faq-links"><a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-windows.exe" data-i18n="faqDownloadLink">Download for Windows: kedr-windows.exe (GitHub)</a></p>
           </details>
           <details>
             <summary data-i18n="faqFlacQ">How to convert SACD ISO to FLAC</summary>
@@ -313,6 +327,22 @@
             <p data-i18n="faqBatchA">Yes, there is batch processing. In the window several albums go on the shelf and run as a queue; from a terminal the batch command takes a folder:</p>
             <pre><code>python3 -m kedr batch "/path/Albums" -o ~/Music --profile hifi-96</code></pre>
             <p data-i18n="faqBatchB">The queue can be paused, tracks skipped or reordered. The files never leave this computer: no cloud and no telemetry.</p>
+          </details>
+          <details>
+            <summary data-i18n="faqMultiQ">Does Kedr support multichannel SACD (5.1, 7.1)?</summary>
+            <p data-i18n="faqMultiA">Yes. 5.0, 5.1, and 7.1 areas are written to FLAC, each channel in its place. The layout goes into the metadata, 5.1(side) by default. If the surround channels are silent or come from the wrong speakers, switch Side/Back in the window or use --surround. From the terminal:</p>
+            <pre><code>python3 -m kedr convert "/path/Album.iso" -o ~/Music --mode multi --surround back</code></pre>
+            <p data-i18n="faqMultiB">5.1(side) is the default layout; --surround back gives 5.1, and --layout sets the layout directly.</p>
+          </details>
+          <details>
+            <summary data-i18n="faqGaplessQ">How do I make a seamless (gapless) album?</summary>
+            <p data-i18n="faqGaplessA">Turn on Seamless album in the window or pass --gapless. Kedr writes the whole area as one stream and cuts it by the track start, so there is no click at the boundaries. FLAC only. From the terminal:</p>
+            <pre><code>python3 -m kedr convert "/path/Live.iso" -o ~/Music --gapless</code></pre>
+            <p data-i18n="faqGaplessB">You still need a gapless-capable player, or the pause between files remains.</p>
+          </details>
+          <details>
+            <summary data-i18n="faqClickQ">Why is there a click at a track boundary?</summary>
+            <p data-i18n="faqClickA">In the normal path sacd_extract trims a few frames at track edges, and the filters are started again for every track. For continuous recordings turn on Seamless album (--gapless): the area is written as one stream with no trimming, and the filters are not restarted.</p>
           </details>
           <details>
             <summary data-i18n="faq1q">Kedr does not start on macOS</summary>
@@ -355,16 +385,16 @@
     <div class="wrap foot">
       <div>
         <p class="mark">Кедр</p>
-        <p class="legal" data-i18n="legal">Version 2.1.0. SACD converter to FLAC, DSF, and DFF. MIT license.</p>
+        <p class="legal" data-i18n="legal">Version 2.2.0. SACD converter to FLAC, DSF, and DFF. MIT license.</p>
       </div>
       <div class="foot-links">
-        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-macos.dmg">macOS</a>
-        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.1.0/kedr-windows.exe">Windows</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-macos.dmg">macOS</a>
+        <a href="https://github.com/PavelDzhagriev/sacd-convert/releases/download/v2.2.0/kedr-windows.exe">Windows</a>
         <a href="https://github.com/PavelDzhagriev/sacd-convert">GitHub</a>
       </div>
     </div>
   </footer>
-  <script src="../landing-i18n.js?v=8"></script>
+  <script src="../landing-i18n.js?v=9"></script>
   <script src="../landing.js?v=4"></script>
   <script data-goatcounter="https://kedr-sacd.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

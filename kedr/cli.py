@@ -37,7 +37,7 @@ class CliReporter(Reporter):
         self._extract = shown
         print(f"\rИзвлечение {shown:3d}%", end="", file=sys.stderr, flush=True)
 
-    def track(self, number: int, status: str, percent: float | None = None, path: str | None = None) -> None:
+    def track(self, number: int, status: str, percent: float | None = None, path: str | None = None, error: str | None = None) -> None:
         if status == "encoding" and percent is not None:
             label = f"{number}:{int(percent):3d}%"
             if label == self._encode:
@@ -46,6 +46,8 @@ class CliReporter(Reporter):
             print(f"\r{self._label}, дорожка {number}: {int(percent):3d}%", end="", file=sys.stderr, flush=True)
         elif status == "done":
             print(file=sys.stderr)
+        elif status == "error" and error:
+            print(f"\nДорожка {number}: {error}", file=sys.stderr)
 
     def committed(self, folder: Path, files: list[Path]) -> None:
         for path in files:
@@ -159,6 +161,9 @@ def _convert_flags(command: argparse.ArgumentParser, profiles: list[str]) -> Non
     command.add_argument("--format", choices=OUTPUT_FORMATS, default=None, help="flac, mp3, opus, aac, dsf или dff. Для Plex нужен PCM")
     command.add_argument("--profile", choices=profiles, default="", help="hifi-96, hifi-cd, phone-opus, phone-aac, archive, archive-dsf, archive-dff")
     command.add_argument("--mode", choices=("stereo", "multi"), default="stereo", help="stereo или multi, если на диске есть многоканальная зона")
+    command.add_argument("--surround", choices=("side", "back"), default="side", help="Многоканал: 5.1(side)/5.0(side) или 5.1/5.0 (back)")
+    command.add_argument("--layout", default="", help="Раскладка целиком, например 5.1(side). Перекрывает --surround")
+    command.add_argument("--gapless", action="store_true", help="Непрерывный альбом: единый поток и нарезка без щелчков. Только FLAC")
     command.add_argument("--tracks", default="", help="Номера через запятую, в порядке очереди: 3,1,2")
     command.add_argument("--rate", type=int, default=None, help="Частота PCM в Гц")
     command.add_argument("--bits", type=int, default=None, help="Разрядность FLAC: 16 или 24")
@@ -208,6 +213,9 @@ def _settings(args: argparse.Namespace) -> EncodeSettings:
         compression=args.compression if args.compression is not None else (preset.compression if preset else 8),
         format=fmt,
         bitrate=args.bitrate if args.bitrate is not None else (preset.bitrate if preset else 320),
+        surround=str(getattr(args, "surround", "side") or "side"),
+        layout=str(getattr(args, "layout", "") or ""),
+        gapless=bool(getattr(args, "gapless", False)),
     )
 
 

@@ -7,6 +7,9 @@ from kedr.models import Area, Disc, KedrError, Track
 _DURATION = re.compile(
     r"Duration:\s*(\d+):(\d+):(\d+)\s*\[mins:secs:frames\]"
 )
+_START = re.compile(
+    r"Track_Start_Time_Code:\s*(\d+):(\d+):(\d+)\s*\[mins:secs:frames\]"
+)
 _TITLE = re.compile(r"Title\[(\d+)\]:\s*(.*)$")
 _PERFORMER = re.compile(r"Performer\[(\d+)\]:\s*(.*)$")
 _COMPOSER = re.compile(r"Composer\[(\d+)\]:\s*(.*)$")
@@ -117,6 +120,12 @@ def parse_sacd_print(text: str, source: str) -> Disc:
         composer_match = _COMPOSER.match(line)
         if composer_match:
             _track(area, int(composer_match.group(1))).composer = composer_match.group(2).strip()
+            continue
+        start_match = _START.search(line)
+        if start_match:
+            minutes, seconds, frames = (int(part) for part in start_match.groups())
+            target = area.tracks[-1] if area.tracks else _track(area, 0)
+            target.start_seconds = minutes * 60 + seconds + frames / 75
             continue
         duration_match = _DURATION.search(line)
         if duration_match:

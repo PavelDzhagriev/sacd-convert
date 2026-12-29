@@ -13,7 +13,7 @@ const DEFAULT_LOCALE = "en";
 const HTML_KEYS = new Set(["startTitle", "perksTitle", "flowTitle", "flowLead", "safeTitle"]);
 const ASSET_VERSION = {
   css: "14",
-  i18n: "8",
+  i18n: "9",
   js: "4",
 };
 
@@ -134,6 +134,12 @@ function structuredData(html, locale) {
     operatingSystem: "macOS, Windows",
     softwareVersion: downloads[0].match(/\/download\/v([^/]+)\//)[1],
     downloadUrl: downloads,
+    featureList: [
+      "SACD ISO, DSF, and DFF to FLAC, Opus, AAC, MP3, DSF, and DFF",
+      "Multichannel 5.0, 5.1, and 7.1 to FLAC with an explicit channel layout",
+      "Seamless (gapless) album conversion",
+      "Batch processing and command line",
+    ],
     license: "https://opensource.org/license/mit",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   };

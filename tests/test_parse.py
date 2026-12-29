@@ -28,6 +28,8 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(stereo.tracks[0].isrc, "ITABC1900001")
         self.assertAlmostEqual(stereo.tracks[0].duration_seconds, 200.0)
         self.assertAlmostEqual(stereo.tracks[1].duration_seconds, 8 * 60 + 40 + 15 / 75)
+        self.assertAlmostEqual(stereo.tracks[0].start_seconds, 0.0)
+        self.assertAlmostEqual(stereo.tracks[1].start_seconds, 3 * 60 + 20)
         self.assertEqual(multi.mode, "multi")
         self.assertEqual(multi.label, "5.1")
         self.assertEqual(multi.channels, 6)

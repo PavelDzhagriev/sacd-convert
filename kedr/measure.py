@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kedr.dsd import remux_file
+from kedr.layout import wave_mask
 from kedr.models import Cancelled, EncodeSettings, KedrError
 from kedr.queuefile import write_log
 from kedr.tools import ProcSlot, ffmpeg_path, ffprobe_path, run_piped, utf8_env
@@ -100,6 +101,9 @@ def publish(
             "REPLAYGAIN_ALBUM_PEAK": shared_peak,
             "REPLAYGAIN_REFERENCE_LOUDNESS": REFERENCE_TAG,
         }
+        if settings.channels > 2:
+            # Перепаковка FLAC на шаге меток теряет эту маску. Возвращаем.
+            tags["WAVEFORMATEXTENSIBLE_CHANNEL_MASK"] = wave_mask(settings.layout)
         stamp(Path(item.path), tags)
         _remember_mtime(album_dir, Path(item.path))
     return readings

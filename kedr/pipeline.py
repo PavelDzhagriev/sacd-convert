@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import struct
@@ -11,10 +12,12 @@ from pathlib import Path
 
 from kedr.check import planned_root, verify_output
 from kedr.dsd import dsd_rate, remux_file
+from kedr.gapless import concat_dsf, plan_sample_boundaries
+from kedr.layout import channel_order, channelmap_filter, resolve_layout, wave_mask
 from kedr.library import PlexTarget, commit_folder, place_library_album, publish_album, require_plex_pcm
 from kedr.lookup import fetch_cover, lookup_release
 from kedr.measure import publish
-from kedr.models import Area, Cancelled, Disc, EncodeSettings, KedrError, Track, TrackSkipped
+from kedr.models import Area, Cancelled, Disc, EncodeSettings, KedrError, MULTI_RATES, Track, TrackSkipped
 from kedr.naming import album_dirname, album_title, artist_dirname, preview_filename, track_filename
 from kedr.preview import plan_slices
 from kedr.probe import probe, resolve_source
@@ -26,8 +29,10 @@ from kedr.tools import (
     ffmpeg_has_opus,
     ffmpeg_has_soxr,
     ffmpeg_path,
+    ffprobe_path,
     run_piped,
     sacd_extract_path,
+    utf8_env,
 )
 
 _COMPLETED = re.compile(r"Completed:\s*(\d+)%")
@@ -162,6 +167,24 @@ def _preferred_area(disc: Disc) -> Area:
     return disc.areas[0]
 
 
+def _resolve_channels(settings: EncodeSettings, area: Area) -> EncodeSettings:
+    """Каналы и раскладка берутся из зоны. Стерео (<=2) остаётся как есть."""
+    channels = area.channels or 2
+    layout = resolve_layout(channels, settings.layout, settings.surround)
+    if channels > 2:
+        wanted = len(channel_order(layout))
+        if wanted != channels:
+            raise KedrError(
+                f"Раскладка {layout} — на {wanted} каналов, а на диске {channels}."
+            )
+    tuned = replace(settings, channels=channels, layout=layout)
+    if channels > 2 and not tuned.dsd and tuned.rate not in MULTI_RATES:
+        # Многоканал храним на кратностях DSD: 88,2 / 176,4 / 352,8 кГц.
+        tuned = replace(tuned, rate=min(MULTI_RATES, key=lambda value: abs(value - tuned.rate)))
+    tuned.validate()
+    return tuned
+
+
 def _convert_ready(
     disc: Disc,
     area: Area,
@@ -178,6 +201,12 @@ def _convert_ready(
     plex: PlexTarget | None = None,
     server_folder: str = "",
 ) -> tuple[Path, list[Path]]:
+    settings = _resolve_channels(settings, area)
+    if settings.gapless:
+        return _convert_gapless(
+            disc, area, chosen, album_dir, extra, picture, settings, report, stop, slot,
+            tags, profile, plex, server_folder,
+        )
     for track in chosen:
         report.track(track.number, "pending", 0)
 
@@ -249,24 +278,230 @@ def _convert_ready(
         if stop.is_set():
             raise Cancelled()
         if written:
-            _write_cover_sidecar(staging, picture)
-            report.phase("measure", "Считаю громкость")
-            report.attach_spectrum(publish(staging, written, settings, stop, slot))
-            if stop.is_set():
-                raise Cancelled()
-            album_dir = commit_folder(staging, album_dir.name)
+            album_dir, written = _finalize(
+                staging, album_dir, written, picture, settings, report, stop, slot,
+                disc, area, server_folder, plex,
+            )
             published = True
-            written = [album_dir / path.name for path in written]
-            report.relocate(staging, album_dir)
-            report.committed(album_dir, written)
-            _place_server_copy(album_dir, server_folder, disc, area, report)
-            publish_album(album_dir, _plex_without_shared_library(plex, server_folder), report)
     finally:
         shutil.rmtree(work, ignore_errors=True)
         if not published:
             shutil.rmtree(staging, ignore_errors=True)
     report.phase("done", "Готово")
     return album_dir, written
+
+
+def _finalize(
+    staging: Path,
+    album_dir: Path,
+    written: list[Path],
+    picture: Path | None,
+    settings: EncodeSettings,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+    disc: Disc,
+    area: Area,
+    server_folder: str,
+    plex: PlexTarget | None,
+) -> tuple[Path, list[Path]]:
+    _write_cover_sidecar(staging, picture)
+    report.phase("measure", "Считаю громкость")
+    report.attach_spectrum(publish(staging, written, settings, stop, slot))
+    if stop.is_set():
+        raise Cancelled()
+    final_dir = commit_folder(staging, album_dir.name)
+    moved = [final_dir / path.name for path in written]
+    report.relocate(staging, final_dir)
+    report.committed(final_dir, moved)
+    _place_server_copy(final_dir, server_folder, disc, area, report)
+    publish_album(final_dir, _plex_without_shared_library(plex, server_folder), report)
+    return final_dir, moved
+
+
+def _convert_gapless(
+    disc: Disc,
+    area: Area,
+    chosen: list[Track],
+    album_dir: Path,
+    extra: dict,
+    picture: Path | None,
+    settings: EncodeSettings,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+    tags: dict | None,
+    profile: str,
+    plex: PlexTarget | None = None,
+    server_folder: str = "",
+) -> tuple[Path, list[Path]]:
+    """Бесшовно: единый поток, затем нарезка по границам дорожек."""
+    tracks = list(area.tracks)
+    if not tracks:
+        raise KedrError("Не выбрано ни одной дорожки.")
+    destination_root = album_dir.parent
+    staging = destination_root / f".kedr-tmp-{uuid.uuid4().hex}"
+    work = destination_root / f".kedr-work-{uuid.uuid4().hex[:8]}"
+    staging.mkdir()
+    work.mkdir()
+    report.bind_log(staging, profile)
+    written: list[Path] = []
+    failures: list[str] = []
+    published = False
+    try:
+        source = _materialize_gapless(disc, area, tracks, work, report, stop, slot)
+        if source.suffix.lower() == ".dsf":
+            _relax_dsf_layout(source)
+        tuned = replace(settings, lowpass=_fit_lowpass(settings.lowpass, source))
+        master = work / "master.flac"
+        report.phase("encode", f"Пишу {tuned.label}")
+        _run_master(source, master, tuned, stop, slot)
+        bounds = plan_sample_boundaries(tracks, tuned.rate, _probe_samples(master))
+        if len(bounds) != len(tracks) + 1:
+            raise KedrError("Бесшовный режим: не сходятся границы дорожек.")
+        for index, track in enumerate(tracks):
+            if stop.is_set():
+                raise Cancelled()
+            target = staging / track_filename(track.number, track.title, settings.suffix)
+            metadata = metadata_for(disc, area, track, tuned, extra, tags)
+            report.begin_track(track.number)
+            report.track(track.number, "encoding", 0)
+            try:
+                _run_split(
+                    master, target, tuned, metadata, bounds[index], bounds[index + 1],
+                    track, picture, report, stop, slot,
+                )
+            except KedrError as exc:
+                target.unlink(missing_ok=True)
+                failures.append(str(exc))
+                report.track(track.number, "error", 0, error=str(exc))
+                continue
+            finally:
+                report.end_track()
+            problem = verify_output(target, tuned, track.duration_seconds)
+            if problem:
+                failures.append(f"Дорожка {track.number}: {problem}")
+                report.track(track.number, "error", 100, str(target), error=problem)
+                continue
+            written.append(target)
+            report.track(track.number, "done", 100, str(target))
+        if not written and failures:
+            raise KedrError(failures[-1])
+        if stop.is_set():
+            raise Cancelled()
+        if written:
+            album_dir, written = _finalize(
+                staging, album_dir, written, picture, tuned, report, stop, slot,
+                disc, area, server_folder, plex,
+            )
+            published = True
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        if not published:
+            shutil.rmtree(staging, ignore_errors=True)
+    report.phase("done", "Готово")
+    return album_dir, written
+
+
+def _materialize_gapless(
+    disc: Disc,
+    area: Area,
+    tracks: list[Track],
+    work: Path,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+) -> Path:
+    """Единый непрерывный DSD для бесшовного режима. Без тримминга границ."""
+    if disc.track_files:
+        report.phase("extract", "Склеиваю дорожки в один поток")
+        sources = [_as_dsf(Path(disc.track_files[track.number]), work) for track in tracks]
+        target = work / "album.dsf"
+        concat_dsf(sources, target)
+        return target
+    if disc.kind != "iso":
+        report.phase("extract", "DSD-файл уже извлечён")
+        return resolve_source(disc.source)
+    report.phase("extract", "Извлекаю единый поток из образа")
+    for track in tracks:
+        report.track(track.number, "extracting", 0)
+    binary = sacd_extract_path()
+    names = ",".join(str(track.number) for track in tracks)
+    cmd = [str(binary), "-s", "-c", "-k", "-t", names, "-o", str(work), "-i", disc.source]
+    cmd.append("-2" if area.mode == "stereo" else "-m")
+
+    def on_line(line: str) -> None:
+        total = _TOTAL.search(line)
+        completed = _COMPLETED.search(line)
+        if total:
+            report.extract_percent(float(total.group(1)))
+        elif completed:
+            report.extract_percent(float(completed.group(1)))
+
+    code, tail = run_piped(cmd, on_line, stop, slot, cwd=work)
+    files = [path for path in work.rglob("*.dsf")]
+    if not files:
+        raise KedrError(_interesting_error(tail) or "sacd_extract не создал единый DSF.")
+    report.extract_percent(100)
+    return max(files, key=lambda item: item.stat().st_size)
+
+
+def _as_dsf(path: Path, work: Path) -> Path:
+    if path.suffix.lower() != ".dff":
+        return path
+    target = work / f"{path.stem}.dsf"
+    remux_file(path, target)
+    return target
+
+
+def _probe_samples(path: Path) -> int:
+    cmd = [
+        str(ffprobe_path()),
+        "-v", "error", "-select_streams", "a:0",
+        "-show_entries", "stream=sample_rate,duration",
+        "-of", "json", str(path),
+    ]
+    try:
+        completed = subprocess.run(cmd, check=False, capture_output=True, text=True, env=utf8_env(), timeout=30)
+        payload = json.loads(completed.stdout or "{}")
+        stream = (payload.get("streams") or [{}])[0]
+        rate = int(stream.get("sample_rate") or 0)
+        duration = float(stream.get("duration") or 0)
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, TypeError, ValueError):
+        return 0
+    return int(round(rate * duration)) if rate > 0 and duration > 0 else 0
+
+
+def _run_master(src: Path, master: Path, settings: EncodeSettings, stop: threading.Event, slot: ProcSlot) -> None:
+    cmd = build_master_cmd(src, master, settings, ffmpeg_has_soxr())
+    _run_cmd(cmd, master, lambda _line: None, stop, slot, lambda: False)
+
+
+def _run_split(
+    master: Path,
+    target: Path,
+    settings: EncodeSettings,
+    metadata: dict[str, str],
+    start_sample: int,
+    end_sample: int,
+    track: Track,
+    cover: Path | None,
+    report: Reporter,
+    stop: threading.Event,
+    slot: ProcSlot,
+) -> None:
+    duration = track.duration_seconds
+
+    def on_line(line: str) -> None:
+        match = _OUT_TIME.search(line)
+        if not match or duration <= 0:
+            return
+        hours, minutes, seconds = match.groups()
+        elapsed = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+        report.track(track.number, "encoding", min(99, elapsed / duration * 100))
+
+    cmd = build_split_cmd(master, target, settings, metadata, start_sample, end_sample, cover=cover)
+    _run_cmd(cmd, target, on_line, stop, slot, lambda: False)
 
 
 def preview(
@@ -290,6 +525,7 @@ def preview(
         source, output_dir, settings, mode, [track_number], stop, slot, cover, musicbrainz
     )
     track = chosen[0]
+    settings = _resolve_channels(settings, area)
     report.track(track.number, "pending", 0)
     album_dir.mkdir(parents=True, exist_ok=True)
     work = album_dir.parent / f".kedr-work-{uuid.uuid4().hex[:8]}"
@@ -353,6 +589,52 @@ def build_ffmpeg_cmd(
     cmd.extend(["-af", _audio_filters(settings, use_soxr)])
     cmd.extend(_codec_args(settings))
     cmd.extend(["-map_metadata", "-1"])
+    if settings.channels > 2:
+        cmd.extend(["-metadata", f"WAVEFORMATEXTENSIBLE_CHANNEL_MASK={wave_mask(settings.layout)}"])
+    for key, value in metadata.items():
+        if value:
+            cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])
+    cmd.extend(["-progress", "pipe:1", "-nostats", str(dst)])
+    return cmd
+
+
+def build_master_cmd(src: Path, dst: Path, settings: EncodeSettings, use_soxr: bool) -> list[str]:
+    """Единый проход по альбому: децимация DSD, срез, ресемплинг и каналы один раз."""
+    cmd = [
+        str(ffmpeg_path()), "-y", "-hide_banner", "-i", str(src), "-map", "0:a:0",
+        "-af", _audio_filters(settings, use_soxr),
+    ]
+    cmd.extend(_codec_args(settings))
+    cmd.extend(["-map_metadata", "-1"])
+    if settings.channels > 2:
+        cmd.extend(["-metadata", f"WAVEFORMATEXTENSIBLE_CHANNEL_MASK={wave_mask(settings.layout)}"])
+    cmd.extend(["-progress", "pipe:1", "-nostats", str(dst)])
+    return cmd
+
+
+def build_split_cmd(
+    src: Path,
+    dst: Path,
+    settings: EncodeSettings,
+    metadata: dict[str, str],
+    start_sample: int,
+    end_sample: int,
+    *,
+    cover: Path | None = None,
+) -> list[str]:
+    """Нарезка готового потока по сэмплам. Ресемплинг и каналы не повторяются."""
+    cmd = [str(ffmpeg_path()), "-y", "-hide_banner", "-i", str(src)]
+    if cover is not None:
+        cmd.extend(["-i", str(cover)])
+    cmd.extend(["-map", "0:a:0"])
+    if cover is not None:
+        cmd.extend(["-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"])
+    trim = f"atrim=start_sample={start_sample}:end_sample={end_sample},asetpts=PTS-STARTPTS"
+    cmd.extend(["-af", trim])
+    cmd.extend(_codec_args(settings))
+    cmd.extend(["-map_metadata", "-1"])
+    if settings.channels > 2:
+        cmd.extend(["-metadata", f"WAVEFORMATEXTENSIBLE_CHANNEL_MASK={wave_mask(settings.layout)}"])
     for key, value in metadata.items():
         if value:
             cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])
@@ -374,6 +656,8 @@ def _audio_filters(settings: EncodeSettings, use_soxr: bool) -> str:
     else:
         resample = f"aresample=osr={settings.rate}:dither_method=triangular"
     filters.append(resample)
+    if settings.channels > 2:
+        filters.append(channelmap_filter(settings.channels, settings.layout))
     return ",".join(filters)
 
 
@@ -578,6 +862,8 @@ def _preview_cmd(
         cmd.extend(["-map", "1:v:0", "-c:v", "copy", "-disposition:v:0", "attached_pic"])
     cmd.extend(_codec_args(settings))
     cmd.extend(["-map_metadata", "-1"])
+    if settings.channels > 2:
+        cmd.extend(["-metadata", f"WAVEFORMATEXTENSIBLE_CHANNEL_MASK={wave_mask(settings.layout)}"])
     for key, value in metadata.items():
         if value:
             cmd.extend(["-metadata", f"{key}={value.replace(chr(10), ' ')}"])

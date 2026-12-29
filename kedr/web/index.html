@@ -111,9 +111,18 @@
           <legend><span data-i18n="lowpass">Срез шума</span> <button class="help" type="button" data-help="helpLowpass" aria-expanded="false" aria-controls="help-pop">?</button></legend>
           <div id="lowpass" class="segment" role="group"></div>
         </fieldset>
+        <fieldset id="surround-block" hidden>
+          <legend data-i18n="surround">Surround-каналы</legend>
+          <div id="surround" class="segment" role="group"></div>
+          <p class="hint" data-i18n="surroundHint">Если surround-каналы не звучат, сначала переключите Side/Back.</p>
+        </fieldset>
         <label id="compression-block" class="field">
           <span><span data-i18n="compression">Сжатие FLAC</span> <strong id="compression-label">8</strong> <button class="help" type="button" data-help="helpCompression" aria-expanded="false" aria-controls="help-pop">?</button></span>
           <input id="compression" type="range" min="0" max="8" step="1" value="8">
+        </label>
+        <label id="gapless-block" class="field">
+          <span><input id="gapless" type="checkbox"> <span data-i18n="gapless">Непрерывный альбом</span></span>
+          <p class="hint" data-i18n="gaplessHint">Живой концерт, опера, микс: без щелчков между дорожками. Только FLAC.</p>
         </label>
         <p class="section-label" data-i18n="metaSection">Папка и теги</p>
         <label class="field" id="out-field">

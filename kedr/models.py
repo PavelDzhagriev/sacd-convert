@@ -24,6 +24,7 @@ class Track:
     composer: str = ""
     isrc: str = ""
     duration_seconds: float = 0.0
+    start_seconds: float = 0.0
 
     def to_json(self) -> dict:
         return {
@@ -33,6 +34,7 @@ class Track:
             "composer": self.composer,
             "isrc": self.isrc,
             "duration_seconds": round(self.duration_seconds, 3),
+            "start_seconds": round(self.start_seconds, 3),
         }
 
 
@@ -101,6 +103,7 @@ class Disc:
 
 
 FLAC_RATES = (44100, 88200, 96000, 176400, 352800)
+MULTI_RATES = (88200, 176400, 352800)
 LOSSY_BITRATES = (128, 192, 256, 320)
 LOSSY_FORMATS = ("mp3", "opus", "aac")
 DSD_FORMATS = ("dsf", "dff")
@@ -116,10 +119,24 @@ class EncodeSettings:
     compression: int = 8
     format: str = "flac"
     bitrate: int = 320
+    channels: int = 2
+    layout: str = ""
+    surround: str = "side"
+    gapless: bool = False
 
     def validate(self) -> None:
         if self.format not in OUTPUT_FORMATS:
             raise KedrError(FORMAT_ERROR)
+        if self.gapless:
+            if self.lossy:
+                raise KedrError("Бесшовный режим — только FLAC. У MP3, Opus и AAC своя пауза на старте дорожки.")
+            if self.dsd:
+                raise KedrError("Бесшовный режим только для PCM: исходный DSD копируется как есть, без склейки.")
+        if self.channels not in (1, 2, 5, 6, 8):
+            raise KedrError("Многоканальный вывод: 5.0, 5.1 или 7.1 — 2, 5, 6 или 8 каналов.")
+        if self.channels > 2 and not self.dsd:
+            if self.rate not in MULTI_RATES:
+                raise KedrError("Для многоканала частота: 88,2, 176,4 или 352,8 кГц.")
         if self.format in DSD_FORMATS:
             return
         if self.format == "flac":

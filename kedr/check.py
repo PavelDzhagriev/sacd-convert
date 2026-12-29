@@ -7,6 +7,7 @@ import struct
 from pathlib import Path
 
 from kedr.dsd import read_dsd
+from kedr.layout import ffmpeg_layout
 from kedr.models import Area, Disc, EncodeSettings, KedrError, Track
 from kedr.naming import album_dirname, album_title, artist_dirname, format_bytes, plex_track_filename, track_filename, unused_name
 from kedr.probe import probe
@@ -232,6 +233,14 @@ def verify_output(path: Path, settings: EncodeSettings, expected: float) -> str 
     expected_codec = {"flac": "flac", "mp3": "mp3", "opus": "opus", "aac": "aac"}[settings.format]
     if streams[0].get("codec_name") != expected_codec:
         return f"Ожидался {settings.label}, получился другой кодек."
+    if settings.channels > 2:
+        got_channels = int(streams[0].get("channels") or 0)
+        if got_channels != settings.channels:
+            return f"Ожидалось {settings.channels} каналов, получилось {got_channels}."
+        wanted = ffmpeg_layout(settings.layout)
+        got_layout = streams[0].get("channel_layout") or ""
+        if got_layout and got_layout != wanted:
+            return f"Раскладка {got_layout} вместо {wanted}."
     if expected > 0.5:
         try:
             got = float(info.get("format", {}).get("duration") or 0)

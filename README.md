@@ -70,6 +70,26 @@ MP3 defaults: LAME, 320 kbps, 44.1 kHz, 20 kHz lowpass. MPEG stores 44.1 or 48 k
 
 DSF and DFF keep the DSD bitstream. Sample rate, lowpass, and bit depth do not apply. Temporary extract files are deleted. If you stop a job, files already written stay.
 
+## Multichannel (5.0, 5.1, 7.1)
+
+Multichannel is written to FLAC only. Inside FLAC the channels are stored as PCM, and the layout is recorded in the `WAVEFORMATEXTENSIBLE_CHANNEL_MASK` tag: `5.1(side)` is `0x60F` and `5.1` (back) is `0x3F`. MediaInfo shows it as **Channel layout**.
+
+- Sample rate for multichannel: 88.2, 176.4, or 352.8 kHz.
+- Default layout is `5.1(side)`, mask `0x60F`. The window has a **Surround channels** switch, and the command line has `--surround side|back`. An explicit `--layout` overrides `--surround`.
+- Switching side and back does not change the sound and does not move channels: only the layout label in the metadata changes.
+
+**If the surround channels are silent or come from the wrong speakers, switch Side/Back first and repeat.** Only then check MediaInfo, then Audacity.
+
+## Seamless (gapless) albums
+
+For a live concert, an opera, or a continuous mix, turn on **Seamless album** in the window or pass `--gapless`. Kedr then converts the whole area as one continuous stream and cuts it into tracks afterwards, so the DSD decode and the resampler are never restarted at a track boundary and there is no click or ring.
+
+- FLAC only. MP3, Opus, and AAC carry their own per-track padding, and DSF and DFF are copied as is.
+- Track boundaries come from the disc `Track_Start_Time_Code`, not from the printed `Duration`: sacd_extract trims a few frames at track edges by default, so the trimmed length would put the cut in the wrong place.
+- The extraction runs untrimmed (`sacd_extract -k -t ...`), which also removes sacd_extract's own boundary trimming.
+- Tracks are processed one at a time, and the whole area is used: track selection and reordering do not apply.
+- Your player must support gapless playback, or you will still hear a pause between files.
+
 ## Plex and Roon
 
 After the album is on disk, Kedr can copy it for a home server.

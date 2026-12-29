@@ -16,6 +16,7 @@ const FORMAT_LABELS = { flac: "FLAC", mp3: "MP3", opus: "Opus", aac: "AAC", dsf:
 const LOSSY_FORMATS = new Set(["mp3", "opus", "aac"]);
 const DSD_FORMATS = new Set(["dsf", "dff"]);
 const FLAC_RATE_VALUES = [44100, 88200, 96000, 176400, 352800];
+const MULTI_RATE_VALUES = [88200, 176400, 352800];
 const LOSSY_RATE_VALUES = [44100, 48000];
 const OPUS_RATE_VALUES = [48000];
 const PROFILES = [
@@ -63,6 +64,8 @@ const state = {
   bits: 24,
   bitrate: 320,
   lowpass: 40000,
+  surround: "side",
+  gapless: false,
   locale: "en",
   localePinned: false,
   mp3Encoder: true,
@@ -125,6 +128,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("musicbrainz").addEventListener("change", () => {
     saveSettings();
     syncBrainzHint();
+  });
+  $("gapless").addEventListener("change", () => {
+    saveSettings();
+    refreshConvert();
   });
   $("server-kind").addEventListener("change", () => {
     saveSettings();
@@ -365,14 +372,27 @@ function isDsd(format) {
   return DSD_FORMATS.has(format || state.format);
 }
 
+function isMultichannel() {
+  const area = currentArea();
+  return Boolean(area && area.channels > 2);
+}
+
 function rateValues() {
   if (state.format === "opus") return OPUS_RATE_VALUES;
   if (state.format === "mp3" || state.format === "aac") return LOSSY_RATE_VALUES;
+  if (isMultichannel()) return MULTI_RATE_VALUES;
   return FLAC_RATE_VALUES;
 }
 
 function rateChoices() {
   return rateValues().map((value) => ({ value, label: i18n.formatHz(value) }));
+}
+
+function surroundChoices() {
+  return [
+    { value: "side", label: t("surroundSide") },
+    { value: "back", label: t("surroundBack") },
+  ];
 }
 
 function activeVariant() {
@@ -450,6 +470,19 @@ function renderChoices() {
   $("bits-block").hidden = lossy || dsd;
   $("compression-block").hidden = lossy || dsd;
   $("bitrate-block").hidden = !lossy;
+  const multi = isMultichannel();
+  $("surround-block").hidden = dsd || !multi;
+  $("gapless-block").hidden = dsd || lossy;
+  $("gapless").disabled = dsd || lossy;
+  if (dsd || lossy) $("gapless").checked = false;
+  if (multi && !dsd) {
+    fillSegment($("surround"), surroundChoices(), state.surround, (value) => {
+      state.surround = value;
+      saveSettings();
+      refreshEstimate();
+      refreshConvert();
+    });
+  }
   $("pcm-title").textContent = t("outputTitle");
   const leads = { flac: "leadFlac", mp3: "leadMp3", opus: "leadOpus", aac: "leadAac", dsf: "leadDsf", dff: "leadDff" };
   $("pcm-lead").textContent = active ? t(active.variant.lead) : t(leads[state.format]);
@@ -1377,6 +1410,8 @@ function requestBody(extra) {
     bitrate: state.bitrate,
     lowpass: state.lowpass,
     compression: Number($("compression").value),
+    surround: state.surround,
+    gapless: $("gapless").checked,
     cover: $("cover-path").value.trim(),
     musicbrainz: $("musicbrainz").checked,
     profile: (activeVariant() || {}).variant ? activeVariant().variant.id : "",
@@ -1623,6 +1658,8 @@ function restoreSettings() {
   if (BIT_VALUES.includes(saved.bits)) state.bits = saved.bits;
   if (BITRATE_VALUES.includes(saved.bitrate)) state.bitrate = saved.bitrate;
   if (LOWPASS_VALUES.includes(saved.lowpass)) state.lowpass = saved.lowpass;
+  if (saved.surround === "side" || saved.surround === "back") state.surround = saved.surround;
+  if (saved.gapless === true) $("gapless").checked = true;
   if (Number.isInteger(saved.compression)) {
     $("compression").value = String(saved.compression);
     $("compression-label").textContent = String(saved.compression);
@@ -1673,6 +1710,8 @@ function saveSettings() {
     bitrate: state.bitrate,
     lowpass: state.lowpass,
     compression: Number($("compression").value),
+    surround: state.surround,
+    gapless: $("gapless").checked,
     musicbrainz: $("musicbrainz").checked,
     serverKind: $("server-kind").value,
     plexHost: $("plex-host").value.trim(),

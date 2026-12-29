@@ -567,6 +567,9 @@ def _settings(payload: dict) -> EncodeSettings:
         compression=int(payload.get("compression") if payload.get("compression") is not None else 8),
         format=fmt,
         bitrate=int(payload.get("bitrate") or 320),
+        surround=str(payload.get("surround") or "side"),
+        layout=str(payload.get("layout") or ""),
+        gapless=bool(payload.get("gapless")),
     )
 
 

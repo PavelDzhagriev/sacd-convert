@@ -248,9 +248,26 @@ def ffmpeg_has_soxr() -> bool:
     global _SOXR
     if _SOXR is not None:
         return _SOXR
+    # aresample перечисляет soxr даже в сборках без движка, поэтому проверяем делом.
     try:
         completed = subprocess.run(
-            [str(ffmpeg_path()), "-hide_banner", "-h", "filter=aresample"],
+            [
+                str(ffmpeg_path()),
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "anullsrc=r=44100:cl=stereo",
+                "-t",
+                "0.05",
+                "-af",
+                "aresample=resampler=soxr:osr=48000",
+                "-f",
+                "null",
+                "-",
+            ],
             check=False,
             capture_output=True,
             text=True,
@@ -259,7 +276,7 @@ def ffmpeg_has_soxr() -> bool:
     except (OSError, subprocess.TimeoutExpired, KedrError):
         _SOXR = False
         return False
-    _SOXR = "soxr" in (completed.stdout or "").lower()
+    _SOXR = completed.returncode == 0
     return _SOXR
 
 
